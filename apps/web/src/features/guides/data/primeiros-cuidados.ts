@@ -136,6 +136,9 @@ export const primeirosCuidadosGuides: Guide[] = [
   {
     slug: 'gato-fugiu-de-casa-volta-sozinho-o-que-fazer',
     title: 'Gato fugiu de casa: volta sozinho? O que fazer',
+    seoTitle: 'Gato fugiu de casa: ele volta sozinho? Onde procurar',
+    seoDescription:
+      'Veja onde um estudo com mais de mil gatos desaparecidos indica que eles costumam ser encontrados e como organizar a busca.',
     category: 'primeiros-cuidados',
     description:
       'O que um estudo com mais de mil gatos desaparecidos mostra sobre onde eles costumam ser encontrados e como organizar a busca nos primeiros dias.',

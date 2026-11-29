@@ -73,6 +73,10 @@ export interface Guide {
   category: GuideCategoryId;
   /** <meta name="description">, card do índice e og:description. Única por guia. */
   description: string;
+  /** Só para o resultado da busca (<title>); o H1, os cards e os links continuam usando `title`. Opcional. */
+  seoTitle?: string;
+  /** Só para o resultado da busca (<meta name="description">). Opcional; sem ele vale `description`. */
+  seoDescription?: string;
   /** Resumo editorial exibido logo abaixo do H1 (a "resposta rápida"). */
   summary: string;
   /** ISO date. */
