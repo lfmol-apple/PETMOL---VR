@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
 
   const url = `${SITE_URL}/guias/${guide.slug}`;
   return {
-    title: `${guide.title} | Guias PETMOL`,
-    description: guide.description,
+    title: `${guide.seoTitle ?? guide.title} | Guias PETMOL`,
+    description: guide.seoDescription ?? guide.description,
     alternates: { canonical: url },
     openGraph: {
       title: guide.title,
