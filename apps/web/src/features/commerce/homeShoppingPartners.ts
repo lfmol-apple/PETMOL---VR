@@ -717,21 +717,30 @@ export async function openPetzPartnerStore(
   const canPrefillCart =
     isPetzCouponApplyUrl(couponApplyUrl) && isPetzCartAddUrl(cartAddUrl);
 
-  // Cupom no tempo do gesto (onClick) — melhor chance no WebView do iOS,
-  // e rede de segurança mesmo no fluxo de carrinho pré-montado (se um dos
-  // hops falhar, o tutor ainda tem o código copiado).
-  const copied = await copyText(PETZ_COUPON_CODE).catch(() => false);
-  if (copied) {
-    showAppToast(`Cupom ${PETZ_COUPON_CODE} copiado — 10% OFF na Petz`, {
-      tone: 'success',
-      durationMs: 6000,
-    });
-  } else {
-    showAppToast(`Use o cupom ${PETZ_COUPON_CODE} para 10% OFF`, {
-      tone: 'neutral',
-      durationMs: 6000,
-    });
-  }
+  // Cupom no tempo do gesto (onClick) — a cópia COMEÇA aqui, mas NÃO se
+  // espera por ela antes de navegar: `await` no clipboard gasta o gesto do
+  // toque (o navegador bloqueia o `window.open` → "não redireciona") e, no
+  // WebView do iOS, às vezes demora/trava (→ "sistema lento"). A navegação
+  // sai na hora; o toast e o retorno `copied` vêm depois, com teto de 1,5s.
+  const copyPromise: Promise<boolean> = Promise.race([
+    copyText(PETZ_COUPON_CODE).catch(() => false),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500)),
+  ]);
+  const finishCopy = async (): Promise<boolean> => {
+    const copied = await copyPromise;
+    if (copied) {
+      showAppToast(`Cupom ${PETZ_COUPON_CODE} copiado — 10% OFF na Petz`, {
+        tone: 'success',
+        durationMs: 6000,
+      });
+    } else {
+      showAppToast(`Use o cupom ${PETZ_COUPON_CODE} para 10% OFF`, {
+        tone: 'neutral',
+        durationMs: 6000,
+      });
+    }
+    return copied;
+  };
 
   // Carrinho pré-montado — SÓ no app nativo, numa única WKWebView
   // (`@capgo/inappbrowser`), pra os 2 hops Struts dividirem a mesma
@@ -740,7 +749,7 @@ export async function openPetzPartnerStore(
   // (busca/vitrine + clipboard) abaixo.
   if (canPrefillCart && Capacitor.isNativePlatform()) {
     const took = await runPetzCartPrefill(couponApplyUrl, cartAddUrl).catch(() => false);
-    if (took) return copied;
+    if (took) return finishCopy();
   }
 
   // Carrinho pré-montado no navegador (desktop / Android): mesmo fluxo de
@@ -753,7 +762,7 @@ export async function openPetzPartnerStore(
     !isStandaloneInstalledApp() &&
     runPetzCartPrefillWeb(couponApplyUrl, cartAddUrl)
   ) {
-    return copied;
+    return finishCopy();
   }
 
   // Fora do carrinho pré-montado: `destination: 'cart'` do backend vira
@@ -764,7 +773,7 @@ export async function openPetzPartnerStore(
     preferSearch && searchUrl && isSafePetzTarget(searchUrl) ? searchUrl : PETZ_PARTNER_STORE_URL;
 
   navigateToPartnerUrl(petzBridgeUrl(target, productName || undefined));
-  return copied;
+  return finishCopy();
 }
 
 /**

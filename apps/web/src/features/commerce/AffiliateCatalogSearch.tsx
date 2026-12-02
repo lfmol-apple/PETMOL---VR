@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { MouseEvent } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { ScanBarcode, Search } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { trackClick } from '@/lib/analytics/click';
@@ -15,10 +17,26 @@ const StoreBarcodeScanner = dynamic(
 );
 import {
   HOME_SHOPPING_PARTNERS,
+  navigateToPartnerUrl,
   openPetzPartnerStore,
   PETZ_COUPON_CODE,
   type HomeShoppingPartnerId,
 } from './homeShoppingPartners';
+
+/**
+ * No app nativo (Capacitor), `<a target="_blank">` para um host externo sai do PETMOL e abre no Safari/Chrome do
+ * sistema. Aqui o toque vira `Browser.open` (SFSafariViewController / Custom Tab) via navigateToPartnerUrl, que
+ * mantém o tutor dentro do app. Web e PWA seguem com o link nativo de sempre (nada muda).
+ */
+function openInsideApp(event: MouseEvent<HTMLAnchorElement>, url: string): void {
+  try {
+    if (!Capacitor.isNativePlatform()) return;
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  navigateToPartnerUrl(url);
+}
 
 function merchantLogoSrc(merchant: string): string | null {
   return HOME_SHOPPING_PARTNERS.find((p) => p.id === merchant)?.logoSrc ?? null;
@@ -268,7 +286,7 @@ export function AffiliateCatalogSearch({ petId, initialQuery = '', merchantFilte
                   href={offer.url}
                   target="_blank"
                   rel="noopener"
-                  onClick={() => trackBuyClick(barcode, offer)}
+                  onClick={(event) => { trackBuyClick(barcode, offer); openInsideApp(event, offer.url!); }}
                   className="flex w-full items-center justify-between gap-3 rounded-xl bg-emerald-600 px-4 py-3 text-white shadow-sm transition-all active:scale-[0.98]"
                 >
                   <span className="flex min-w-0 flex-col">
@@ -510,6 +528,7 @@ export function AffiliateCatalogSearch({ petId, initialQuery = '', merchantFilte
                           onClick={(event) => {
                             event.stopPropagation();
                             trackBuyClick(item.gtin, offer);
+                            openInsideApp(event, offer.url!);
                           }}
                           className="w-full flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 hover:bg-white hover:border-emerald-300 px-3 py-2 transition-all active:scale-[0.98]"
                         >

@@ -23,7 +23,8 @@ import { copyText } from '@/lib/clipboard';
 //    o cupom é o herói da tela, com botão de copiar, e o "Ir pra a
 //    Petz" copia antes de redirecionar.
 
-const AUTO_REDIRECT_MS = 8000;
+// Curto de propósito: o cupom já foi copiado no toque; esperar 8s só deixava a experiência lenta.
+const AUTO_REDIRECT_MS = 2000;
 
 function PetzBridge() {
   const params = useSearchParams();
