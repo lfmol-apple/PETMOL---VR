@@ -96,7 +96,13 @@ def test_attempts_after_the_fix_are_not_counted(client, monkeypatch):
     assert client.get("/v1/admin/notices/vaccine-swallowed/preview").json()["users_affected"] == 0
 
 
+def _inline(monkeypatch):
+    """Em produção o envio roda em segundo plano; nos testes, na hora."""
+    monkeypatch.setattr(vsn, "_spawn", lambda fn: fn())
+
+
 def test_send_once_push_deeplink_and_email(client, monkeypatch):
+    _inline(monkeypatch)
     u, p = _tutor(client, 6, pet_name="Chico")
     _events(u, _record(p), 4)
     pushes, mails = [], []
@@ -105,36 +111,83 @@ def test_send_once_push_deeplink_and_email(client, monkeypatch):
 
     r1 = client.post("/v1/admin/notices/vaccine-swallowed/send")
     assert r1.status_code == 200, r1.text
-    assert r1.json() == {"ok": True, "users": 1, "push_devices": 1, "emails": 1, "email_failed": 0}
+    assert r1.json() == {"ok": True, "started": True, "total": 1}
 
     payload = pushes[0][1]
     assert payload["data"]["url"] == f"/home?modal=vaccines&petId={p}"
     assert "Chico" in payload["title"]
-
     mail = mails[0]
     assert mail["to"] == "sw6@example.com"
     assert "Chico" in mail["subject"] and "Maria" in mail["subject"]
     assert f"petId={p}" in mail["body_html"] and f"petId={p}" in mail["body_text"]
     assert "erro nosso" in mail["body_text"]
 
+    st = client.get("/v1/admin/notices/vaccine-swallowed/status").json()
+    assert st["finished"] == 1 and st["push_sent"] == 1 and st["email_sent"] == 1 and st["retryable"] == 0
+
     r2 = client.post("/v1/admin/notices/vaccine-swallowed/send")
-    assert r2.json()["users"] == 0
+    assert r2.json() == {"ok": True, "started": False, "total": 0}   # segunda chamada não reenvia
     assert len(pushes) == 1 and len(mails) == 1
     assert client.get("/v1/admin/notices/vaccine-swallowed/preview").json()["already_notified"] == 1
 
 
-def test_mail_failure_does_not_resend_and_push_failure_does_not_block_mail(client, monkeypatch):
+def test_failures_are_recorded_per_person_and_resend_redoes_only_the_failed_channel(client, monkeypatch):
+    _inline(monkeypatch)
     u, p = _tutor(client, 7)
+    _events(u, _record(p), 2)
+    pushes, mails = [], []
+    monkeypatch.setattr("src.notifications.push_to_user", lambda uid, payload: pushes.append(uid) or 1)
+    monkeypatch.setattr("src.mailer.send_mail", lambda **kw: False)          # e-mail recusado
+    client.post("/v1/admin/notices/vaccine-swallowed/send")
+    st = client.get("/v1/admin/notices/vaccine-swallowed/status").json()
+    assert st["push_sent"] == 1 and st["email_failed"] == 1 and st["retryable"] == 1
+
+    monkeypatch.setattr("src.mailer.send_mail", lambda **kw: mails.append(kw) or True)   # provedor voltou
+    r = client.post("/v1/admin/notices/vaccine-swallowed/resend-failed")
+    assert r.json() == {"ok": True, "started": True, "total": 1}
+    assert len(mails) == 1 and len(pushes) == 1       # só o e-mail foi refeito; o push que já saiu NÃO repete
+    st = client.get("/v1/admin/notices/vaccine-swallowed/status").json()
+    assert st["email_sent"] == 1 and st["retryable"] == 0
+    assert client.post("/v1/admin/notices/vaccine-swallowed/resend-failed").json()["total"] == 0
+
+
+def test_push_exception_does_not_block_email(client, monkeypatch):
+    _inline(monkeypatch)
+    u, p = _tutor(client, 12)
     _events(u, _record(p), 2)
 
     def boom(uid, payload):
         raise RuntimeError("push fora do ar")
 
     monkeypatch.setattr("src.notifications.push_to_user", boom)
-    monkeypatch.setattr("src.mailer.send_mail", lambda **kw: False)
+    mails = []
+    monkeypatch.setattr("src.mailer.send_mail", lambda **kw: mails.append(kw) or True)
+    client.post("/v1/admin/notices/vaccine-swallowed/send")
+    st = client.get("/v1/admin/notices/vaccine-swallowed/status").json()
+    assert st["push_failed"] == 1 and st["email_sent"] == 1 and len(mails) == 1
+
+
+def test_running_send_blocks_a_second_one_but_old_unknown_marks_do_not(client, monkeypatch):
+    from src.admin.vaccine_date_notice import AdminNoticeLog
+
+    u, p = _tutor(client, 13)
+    _events(u, _record(p), 2)
+    u2, p2 = _tutor(client, 14)
+    _events(u2, _record(p2), 2)
+    with SessionLocal() as db:
+        db.add(AdminNoticeLog(notice_key=vsn.NOTICE_KEY, user_id=u))          # marcado agora, sem resultado = rodando
+        db.commit()
     r = client.post("/v1/admin/notices/vaccine-swallowed/send")
-    assert r.json()["users"] == 1 and r.json()["email_failed"] == 1
-    assert client.post("/v1/admin/notices/vaccine-swallowed/send").json()["users"] == 0
+    assert r.status_code == 409 and "andamento" in r.json()["detail"]
+    with SessionLocal() as db:
+        m = db.query(AdminNoticeLog).filter_by(user_id=u).first()
+        m.sent_at = datetime.now(timezone.utc) - timedelta(hours=2)            # envio antigo, sem resultado = desconhecido
+        db.commit()
+    assert client.get("/v1/admin/notices/vaccine-swallowed/status").json()["unknown"] == 1
+    _inline(monkeypatch)
+    monkeypatch.setattr("src.notifications.push_to_user", lambda uid, payload: 1)
+    monkeypatch.setattr("src.mailer.send_mail", lambda **kw: True)
+    assert client.post("/v1/admin/notices/vaccine-swallowed/send").json()["total"] == 1   # só o u2; o u antigo não repete
 
 
 def test_two_pets_listed_in_one_email():
@@ -164,8 +217,26 @@ def test_send_is_blocked_during_quiet_hours(client, monkeypatch):
     monkeypatch.setattr(vsn, "_now", lambda: datetime(2026, 12, 4, 5, 0, tzinfo=timezone.utc))
     sent = []
     monkeypatch.setattr("src.notifications.push_to_user", lambda uid, payload: sent.append(uid) or 1)
+    _inline(monkeypatch)
     r = client.post("/v1/admin/notices/vaccine-swallowed/send")
     assert r.status_code == 409 and "silêncio" in r.json()["detail"]
+    assert client.post("/v1/admin/notices/vaccine-swallowed/resend-failed").status_code == 409
     assert sent == []
     monkeypatch.setattr(vsn, "_now", lambda: datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))   # 12:00 em Brasília
     assert vsn.quiet_hours_now() is False
+
+
+def test_two_runs_at_once_never_notify_the_same_person_twice(client, monkeypatch):
+    """Duas execuções simultâneas (ou um reinício no meio): quem já está marcado é pulado, sem erro e sem repetir."""
+    from src.admin.vaccine_date_notice import AdminNoticeLog
+
+    u, p = _tutor(client, 15)
+    _events(u, _record(p), 2)
+    sent = []
+    monkeypatch.setattr("src.notifications.push_to_user", lambda uid, payload: sent.append(uid) or 1)
+    monkeypatch.setattr("src.mailer.send_mail", lambda **kw: sent.append("mail") or True)
+    with SessionLocal() as db:
+        db.add(AdminNoticeLog(notice_key=vsn.NOTICE_KEY, user_id=u))     # a outra execução já marcou
+        db.commit()
+    vsn._run_send([u])
+    assert sent == []
