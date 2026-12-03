@@ -653,7 +653,10 @@ async def bulk_confirm_vaccines(
         # Rule 2: same normalized name on exact same date
         import re as _re
         existing = None
-        DEDUP_WINDOW_DAYS = 45
+        # A janela de ±45 dias existe para a LEITURA POR FOTO (o OCR erra dia/mês por algumas semanas). No registro rápido a
+        # data foi digitada pelo tutor e é exata — e a série do filhote tem doses 21 dias uma da outra: com 45 dias, a 2ª
+        # dose era descartada como "duplicata" da 1ª e o app seguia mostrando a 1ª como atrasada. Aqui só vale a MESMA data.
+        DEDUP_WINDOW_DAYS = 0 if (vac.source or "") == "quick_add" else 45
 
         if resolved_code:
             window_start = applied_date - timedelta(days=DEDUP_WINDOW_DAYS)
