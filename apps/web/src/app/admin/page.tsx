@@ -12,6 +12,7 @@ import { TodosTab } from '@/components/admin/tabs/TodosTab';
 import { DesempenhoTab } from '@/components/admin/tabs/DesempenhoTab';
 import { EmailsTab } from '@/components/admin/tabs/EmailsTab';
 import { GratuitoTab } from '@/components/admin/tabs/GratuitoTab';
+import { AvisoVacinaTab } from '@/components/admin/tabs/AvisoVacinaTab';
 import { PushTab } from '@/components/admin/tabs/PushTab';
 import { PetsSumidosTab } from '@/components/admin/tabs/PetsSumidosTab';
 
@@ -22,6 +23,7 @@ const TABS = [
   { key: 'emails', label: 'E-mails' },
   { key: 'push', label: 'Push' },
   { key: 'sumidos', label: 'Pets sumidos' },
+  { key: 'aviso-vacina', label: 'Aviso vacina' },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
@@ -60,6 +62,7 @@ function AdminPanel() {
         {tab === 'emails' && <EmailsTab />}
         {tab === 'push' && <PushTab />}
         {tab === 'sumidos' && <PetsSumidosTab />}
+        {tab === 'aviso-vacina' && <AvisoVacinaTab />}
       </div>
     </PremiumScreenShell>
   );
