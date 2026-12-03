@@ -101,6 +101,11 @@ def _mk_pet(db, uid, name, photo=None):
 def adm(client, monkeypatch):
     """Admin simulado + push falso (registra o que seria enviado) + envio síncrono."""
     sent = []
+    # Relógio fixo DENTRO da janela de envio (fuso desconhecido: só 13h–24h UTC). Sem isto, estes testes passavam ou falhavam
+    # conforme a hora em que rodavam (de 00h a 13h UTC o envio fica "aguardando" pelo horário de silêncio). Os testes do
+    # horário de silêncio em si ficam em test_broadcast_safe.py, com o relógio controlado por eles.
+    import src.admin.broadcast_safe as _bs
+    monkeypatch.setattr(_bs, "_now", lambda: datetime(2026, 12, 1, 15, 0, tzinfo=timezone.utc))
     monkeypatch.setattr(br, "push_to_user", lambda uid, payload: (sent.append((uid, payload)) or 1))
     monkeypatch.setattr(br, "_spawn", lambda fn, *a: fn(*a))
     monkeypatch.setattr(br.time, "sleep", lambda s: None)
