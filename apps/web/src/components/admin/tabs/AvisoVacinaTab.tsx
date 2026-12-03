@@ -15,10 +15,17 @@ interface Status {
 }
 interface Started { ok: boolean; started: boolean; total: number }
 
-export function AvisoVacinaTab() {
+interface PanelProps {
+  base: string;
+  title: string;
+  intro: React.ReactNode;
+  receives: React.ReactNode;
+}
+
+function AvisoPanel({ base, title, intro, receives }: PanelProps) {
   const [refresh, setRefresh] = useState(0);
-  const { data, error, loading } = useAsync<Preview>(() => adminApi('/notices/vaccine-swallowed/preview'), [refresh], { intervalMs: 5000 });
-  const { data: st } = useAsync<Status>(() => adminApi('/notices/vaccine-swallowed/status'), [refresh], { intervalMs: 3000 });
+  const { data, error, loading } = useAsync<Preview>(() => adminApi(`${base}/preview`), [refresh], { intervalMs: 5000 });
+  const { data: st } = useAsync<Status>(() => adminApi(`${base}/status`), [refresh], { intervalMs: 3000 });
   const [typed, setTyped] = useState('');
   const [sending, setSending] = useState(false);
   const [started, setStarted] = useState<Started | null>(null);
@@ -35,7 +42,7 @@ export function AvisoVacinaTab() {
     setSending(true);
     setSendError(null);
     try {
-      setStarted(await adminApi<Started>('/notices/vaccine-swallowed/send', { method: 'POST' }));
+      setStarted(await adminApi<Started>(`${base}/send`, { method: 'POST' }));
       setTyped('');
       setRefresh((x) => x + 1);
     } catch (e) {
@@ -50,7 +57,7 @@ export function AvisoVacinaTab() {
     setSending(true);
     setSendError(null);
     try {
-      setStarted(await adminApi<Started>('/notices/vaccine-swallowed/resend-failed', { method: 'POST' }));
+      setStarted(await adminApi<Started>(`${base}/resend-failed`, { method: 'POST' }));
       setRefresh((x) => x + 1);
     } catch (e) {
       setSendError(e instanceof Error ? e.message : 'Erro ao reenviar');
@@ -62,11 +69,8 @@ export function AvisoVacinaTab() {
 
   return (
     <div className="space-y-5">
-      <Card title="Aviso: vacina corrigida">
-        <p className="mt-1 text-[14px] text-slate-600">
-          Para quem tentou registrar a mesma dose várias vezes e o servidor descartou (erro corrigido). Só entra quem ainda vê a vacina como atrasada.
-          Cada pessoa recebe <strong>uma vez só</strong>, por notificação e por e-mail. O envio roda em segundo plano (cerca de 3 segundos por pessoa) e o resultado aparece abaixo. Permitido das 8h às 22h (Brasília).
-        </p>
+      <Card title={title}>
+        {intro}
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div><dt className="text-[12px] text-slate-500">Recebem agora</dt><dd className="text-[24px] font-extrabold text-slate-900">{numberFmt(n)}</dd></div>
           <div><dt className="text-[12px] text-slate-500">Pets</dt><dd className="text-[24px] font-extrabold text-slate-900">{numberFmt(data.pets_affected)}</dd></div>
@@ -76,8 +80,7 @@ export function AvisoVacinaTab() {
       </Card>
 
       <Card title="O que a pessoa recebe">
-        <p className="mt-2 text-[14px] text-slate-700"><strong>Notificação:</strong> “💉 A vacina do seu pet Chico aparece como atrasada?” — “Foi erro nosso, e já corrigimos. Toque aqui e registre a dose de novo: leva 10 segundos.” Ao tocar, abre as vacinas do pet.</p>
-        <p className="mt-2 text-[14px] text-slate-700"><strong>E-mail:</strong> “Maria, a vacina do seu pet Chico pode estar marcada como atrasada por erro nosso”, com o passo a passo e um botão que abre as vacinas do pet.</p>
+        {receives}
       </Card>
 
       <Card title="Enviar">
@@ -129,6 +132,62 @@ export function AvisoVacinaTab() {
           )}
         </Card>
       )}
+    </div>
+  );
+}
+
+const PANELS = {
+  prioritario: {
+    base: '/notices/vaccine-swallowed',
+    label: 'Prioritário (dose perdida)',
+    title: 'Aviso: vacina corrigida',
+    intro: (
+      <p className="mt-1 text-[14px] text-slate-600">
+        Para quem tentou registrar a mesma dose várias vezes e o servidor descartou (erro corrigido). Só entra quem ainda vê a vacina como atrasada.
+        Cada pessoa recebe <strong>uma vez só</strong>, por notificação e por e-mail. O envio roda em segundo plano (cerca de 3 segundos por pessoa) e o resultado aparece abaixo. Permitido das 8h às 22h (Brasília).
+      </p>
+    ),
+    receives: (
+      <>
+        <p className="text-[14px] text-slate-700"><strong>Notificação:</strong> “💉 A vacina do seu pet Chico aparece como atrasada?” — “Foi erro nosso, e já corrigimos. Toque aqui e registre a dose de novo: leva 10 segundos.” Ao tocar, abre as vacinas do pet.</p>
+        <p className="mt-2 text-[14px] text-slate-700"><strong>E-mail:</strong> “Maria, a vacina do seu pet Chico pode estar marcada como atrasada por erro nosso”, com o passo a passo e um botão que abre as vacinas do pet.</p>
+      </>
+    ),
+  },
+  geral: {
+    base: '/notices/vaccine-fixed',
+    label: 'Geral (vacina atrasada)',
+    title: 'Aviso geral: corrigimos um erro nas vacinas',
+    intro: (
+      <p className="mt-1 text-[14px] text-slate-600">
+        Para todos os tutores que hoje veem alguma vacina como atrasada (menos quem já recebeu o aviso prioritário). O texto não afirma que a dose da pessoa foi perdida.
+        <strong> Notificação</strong> para quem tem aparelho e <strong>e-mail só para quem não tem</strong> (ninguém recebe os dois). Cada pessoa <strong>uma vez só</strong>. Permitido das 8h às 22h (Brasília).
+      </p>
+    ),
+    receives: (
+      <>
+        <p className="text-[14px] text-slate-700"><strong>Notificação:</strong> “Corrigimos um erro nas vacinas 💉” — “Algumas doses de vacina não estavam sendo salvas. Já resolvemos. Se a vacina do seu pet aparece como atrasada, abra e confira.” Ao tocar, abre as vacinas do pet.</p>
+        <p className="mt-2 text-[14px] text-slate-700"><strong>E-mail (só sem aparelho):</strong> “Corrigimos um erro nas vacinas do PETMOL”, com um botão que abre as vacinas do pet.</p>
+      </>
+    ),
+  },
+} as const;
+type PanelKey = keyof typeof PANELS;
+
+export function AvisoVacinaTab() {
+  const [which, setWhich] = useState<PanelKey>('prioritario');
+  const cfg = PANELS[which];
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Qual aviso" className="flex flex-wrap gap-1.5">
+        {(Object.keys(PANELS) as PanelKey[]).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={which === k} onClick={() => setWhich(k)}
+            className={`rounded-lg px-3 py-1.5 text-[13px] font-bold ${which === k ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+            {PANELS[k].label}
+          </button>
+        ))}
+      </div>
+      <AvisoPanel key={which} base={cfg.base} title={cfg.title} intro={cfg.intro} receives={cfg.receives} />
     </div>
   );
 }
