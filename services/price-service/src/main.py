@@ -74,6 +74,7 @@ from .moderation.models import PhotoModerationDecision as _photo_moderation_deci
 from .admin.analytics.permission_snapshots import PermissionSnapshot as _permission_snapshot_model  # noqa: F401 — register with Base
 from .moderation.router import router as moderation_admin_router
 from .admin.vaccine_date_notice import AdminNoticeLog as _admin_notice_log_model, router as vaccine_date_notice_router  # noqa: F401 — model registers with Base
+from .admin.vaccine_swallowed_notice import router as vaccine_swallowed_notice_router
 from .affiliate_links import ProductAffiliateLink as _product_affiliate_link_model  # noqa: F401 — register with Base
 from .affiliate_links import MarketplaceOffer as _marketplace_offer_model  # noqa: F401 — register with Base
 from .affiliate_feed import AffiliateFeedOffer as _affiliate_feed_offer_model  # noqa: F401 — register with Base
@@ -316,6 +317,7 @@ app.include_router(tutor_names_admin_router)
 app.include_router(store_promos_public_router)
 app.include_router(moderation_admin_router)
 app.include_router(vaccine_date_notice_router)
+app.include_router(vaccine_swallowed_notice_router)
 # Some deployments forward /api/* without stripping the prefix.
 app.include_router(admin_router, prefix="/api")
 app.include_router(affiliate_links_admin_router, prefix="/api")
@@ -343,6 +345,7 @@ app.include_router(search_demand_admin_router, prefix="/api")
 app.include_router(tutor_names_admin_router, prefix="/api")
 app.include_router(moderation_admin_router, prefix="/api")
 app.include_router(vaccine_date_notice_router, prefix="/api")
+app.include_router(vaccine_swallowed_notice_router, prefix="/api")
 
 # Servir arquivos estáticos (fotos de pets) — sempre que storage for local
 # Em prod com R2/S3: as fotos têm URL pública direta, sem precisar deste mount
