@@ -76,4 +76,16 @@ describe('Aviso vacina corrigida', () => {
     expect(screen.getByText(/45 pessoas foram avisadas num envio anterior/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Reenviar/ })).toBeNull();
   });
+
+  it('aba Geral: usa os endereços do aviso geral e explica o canal (push, e-mail só sem aparelho)', async () => {
+    mockApi(prev({ to_notify_now: 310 }), st());
+    render(<AvisoVacinaTab />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Geral/ }));
+    await screen.findByText(/e-mail só para quem não tem/i);
+    fireEvent.change(await screen.findByLabelText(/digite/i), { target: { value: '310' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Avisar 310 tutores agora' }));
+    await screen.findByText(/Envio iniciado/);
+    expect(posts()[0][0]).toBe('/notices/vaccine-fixed/send');
+    expect(api.adminApi.mock.calls.some(([p]) => p === '/notices/vaccine-fixed/preview')).toBe(true);
+  });
 });
