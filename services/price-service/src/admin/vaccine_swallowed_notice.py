@@ -15,12 +15,32 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from typing import Optional
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+import threading
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import DateTime, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from ..admin.deps import get_current_admin, get_current_admin_or_readonly_key
-from ..db import get_db
+from ..db import Base, SessionLocal, get_db
 from .vaccine_date_notice import AdminNoticeLog
+
+class AdminNoticeDelivery(Base):
+    """Resultado POR PESSOA do aviso: o que de fato saiu (a marca em AdminNoticeLog só diz "já foi tentado")."""
+    __tablename__ = "admin_notice_delivery"
+    __table_args__ = (UniqueConstraint("notice_key", "user_id", name="uq_admin_notice_delivery_key_user"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    notice_key: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    push_status: Mapped[str] = mapped_column(String(16), nullable=False, default="none")   # sent | none (sem aparelho) | failed
+    push_devices: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    email_status: Mapped[str] = mapped_column(String(16), nullable=False, default="none")  # sent | failed | no_email
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
 
 router = APIRouter(prefix="/v1/admin/notices/vaccine-swallowed", tags=["Admin Notices"])
 
@@ -201,36 +221,139 @@ def preview(db: Session = Depends(get_db), _=Depends(get_current_admin_or_readon
     }
 
 
-@router.post("/send")
-def send(db: Session = Depends(get_db), admin=Depends(get_current_admin)):
-    from ..mailer import send_mail
+def _spawn(fn) -> None:
+    """Roda em segundo plano (o envio leva ~3 s por pessoa: numa chamada só, a página dá 504). Os testes trocam isto por execução direta."""
+    threading.Thread(target=fn, daemon=True, name="aviso-vacina").start()
+
+
+def _record(db: Session, uid: str, **values) -> None:
+    row = db.query(AdminNoticeDelivery).filter_by(notice_key=NOTICE_KEY, user_id=uid).first()
+    if row is None:
+        row = AdminNoticeDelivery(notice_key=NOTICE_KEY, user_id=uid)
+        db.add(row)
+    for k, v in values.items():
+        setattr(row, k, v)
+    db.commit()
+
+
+def _send_push(uid: str, pets) -> tuple[str, int, Optional[str]]:
     from ..notifications import push_to_user
+
+    try:
+        n = int(push_to_user(uid, build_push(pets)) or 0)
+        return ("sent" if n > 0 else "none"), n, None
+    except Exception as e:  # noqa: BLE001 — um push com defeito não pode travar os demais
+        return "failed", 0, f"push: {type(e).__name__}: {e}"[:300]
+
+
+def _send_email(user, pets) -> tuple[str, Optional[str]]:
+    from ..mailer import send_mail
+
+    if not user.email:
+        return "no_email", None
+    subject, text, html = build_email(user.name, pets)
+    try:
+        ok = send_mail(to=user.email, subject=subject, body_text=text, body_html=html)
+        return ("sent" if ok else "failed"), (None if ok else "e-mail: o provedor recusou o envio")
+    except Exception as e:  # noqa: BLE001
+        return "failed", f"e-mail: {type(e).__name__}: {e}"[:300]
+
+
+def _run_send(user_ids: list[str]) -> None:
     from ..user_auth.models import User
 
-    from fastapi import HTTPException
+    with SessionLocal() as db:
+        affected = affected_pets(db)
+        for uid in user_ids:
+            pets, user = affected.get(uid), db.query(User).filter(User.id == uid).first()
+            if not pets or not user:
+                continue
+            # marca ANTES de enviar: se algo travar no meio, ninguém recebe duas vezes. A restrição única também barra duas execuções ao mesmo tempo.
+            try:
+                db.add(AdminNoticeLog(notice_key=NOTICE_KEY, user_id=uid))
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                continue
+            push_status, devices, push_err = _send_push(uid, pets)
+            email_status, mail_err = _send_email(user, pets)
+            _record(db, uid, push_status=push_status, push_devices=devices, email_status=email_status,
+                    error="; ".join(e for e in (push_err, mail_err) if e) or None)
 
+
+def _run_resend(user_ids: list[str]) -> None:
+    """Refaz SÓ o canal que falhou, de quem falhou (quem já recebeu não recebe de novo)."""
+    from ..user_auth.models import User
+
+    with SessionLocal() as db:
+        affected = affected_pets(db)
+        for uid in user_ids:
+            row = db.query(AdminNoticeDelivery).filter_by(notice_key=NOTICE_KEY, user_id=uid).first()
+            user = db.query(User).filter(User.id == uid).first()
+            # affected_pets só traz quem AINDA vê atrasada; quem já refez a dose não precisa mais de aviso
+            pets = affected.get(uid)
+            if not row or not user or not pets:
+                continue
+            vals: dict = {}
+            if row.push_status == "failed":
+                st, n, err = _send_push(uid, pets)
+                vals.update(push_status=st, push_devices=n)
+            if row.email_status == "failed":
+                st, err2 = _send_email(user, pets)
+                vals.update(email_status=st)
+            vals["error"] = None
+            _record(db, uid, **vals)
+
+
+def _progress(db: Session) -> dict:
+    marks = db.query(AdminNoticeLog).filter(AdminNoticeLog.notice_key == NOTICE_KEY).all()
+    marked = len(marks)
+    rows = db.query(AdminNoticeDelivery).filter(AdminNoticeDelivery.notice_key == NOTICE_KEY).all()
+    done = {r.user_id for r in rows}
+    cutoff = _now() - timedelta(minutes=15)
+    in_progress = sum(1 for m in marks if m.user_id not in done and (m.sent_at if m.sent_at.tzinfo else m.sent_at.replace(tzinfo=timezone.utc)) > cutoff)
+    c = lambda f: sum(1 for r in rows if f(r))  # noqa: E731
+    return {
+        "marked": marked,
+        "finished": len(rows),
+        "in_progress": in_progress,   # marcados há menos de 15 min e ainda sem resultado: o envio está rodando
+        "unknown": max(0, marked - len(rows) - in_progress),   # marcados sem resultado e antigos: envio anterior a este registro, ou interrompido
+        "push_sent": c(lambda r: r.push_status == "sent"),
+        "push_none": c(lambda r: r.push_status == "none"),
+        "push_failed": c(lambda r: r.push_status == "failed"),
+        "email_sent": c(lambda r: r.email_status == "sent"),
+        "email_failed": c(lambda r: r.email_status == "failed"),
+        "email_none": c(lambda r: r.email_status == "no_email"),
+        "retryable": c(lambda r: r.push_status == "failed" or r.email_status == "failed"),
+    }
+
+
+@router.get("/status")
+def status(db: Session = Depends(get_db), _=Depends(get_current_admin_or_readonly_key)):
+    return _progress(db)
+
+
+@router.post("/send")
+def send(db: Session = Depends(get_db), admin=Depends(get_current_admin)):
     if quiet_hours_now():
         raise HTTPException(status_code=409, detail="Horário de silêncio (22h–8h): envie entre 8h e 22h, horário de Brasília.")
-    pending = _pending(db, affected_pets(db))
-    stats = {"users": 0, "push_devices": 0, "emails": 0, "email_failed": 0}
-    for uid, pets in pending.items():
-        user = db.query(User).filter(User.id == uid).first()
-        if not user:
-            continue
-        # marca ANTES de enviar: se algo travar no meio, ninguém recebe duas vezes
-        db.add(AdminNoticeLog(notice_key=NOTICE_KEY, user_id=uid))
-        db.commit()
-        stats["users"] += 1
-        try:
-            stats["push_devices"] += int(push_to_user(uid, build_push(pets)) or 0)
-        except Exception:
-            pass
-        subject, text, html = build_email(user.name, pets)
-        try:
-            if user.email and send_mail(to=user.email, subject=subject, body_text=text, body_html=html):
-                stats["emails"] += 1
-            else:
-                stats["email_failed"] += 1
-        except Exception:
-            stats["email_failed"] += 1
-    return {"ok": True, **stats}
+    if _progress(db)["in_progress"] > 0:
+        raise HTTPException(status_code=409, detail="Já existe um envio em andamento. Aguarde terminar.")
+    ids = list(_pending(db, affected_pets(db)))
+    if ids:
+        _spawn(lambda: _run_send(ids))
+    return {"ok": True, "started": bool(ids), "total": len(ids)}
+
+
+@router.post("/resend-failed")
+def resend_failed(db: Session = Depends(get_db), admin=Depends(get_current_admin)):
+    if quiet_hours_now():
+        raise HTTPException(status_code=409, detail="Horário de silêncio (22h–8h): envie entre 8h e 22h, horário de Brasília.")
+    if _progress(db)["in_progress"] > 0:
+        raise HTTPException(status_code=409, detail="Já existe um envio em andamento. Aguarde terminar.")
+    ids = [r.user_id for r in db.query(AdminNoticeDelivery).filter(
+        AdminNoticeDelivery.notice_key == NOTICE_KEY,
+        (AdminNoticeDelivery.push_status == "failed") | (AdminNoticeDelivery.email_status == "failed")).all()]
+    if ids:
+        _spawn(lambda: _run_resend(ids))
+    return {"ok": True, "started": bool(ids), "total": len(ids)}
