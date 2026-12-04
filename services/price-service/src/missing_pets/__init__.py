@@ -1043,13 +1043,16 @@ def _nearby_active_missing_pets(
     radius_km: float = 30.0,
     days: int = 30,
     limit: int = 80,
+    require_photo: bool = True,
 ) -> list[MissingPet]:
     since = datetime.now(timezone.utc) - timedelta(days=days)
     q = (
         db.query(MissingPet)
-        .filter(MissingPet.status == "active", MissingPet.photo_url.isnot(None))
+        .filter(MissingPet.status == "active")
         .filter(MissingPet.created_at >= since)
     )
+    if require_photo:
+        q = q.filter(MissingPet.photo_url.isnot(None))
     if lat is None or lng is None:
         return q.order_by(MissingPet.created_at.desc()).limit(min(limit, 40)).all()
 
@@ -1070,6 +1073,46 @@ def _nearby_active_missing_pets(
         if p.lat is not None and p.lng is not None and _haversine_km(lat, lng, p.lat, p.lng) <= radius_km
     ]
     return sorted(candidates, key=lambda p: _haversine_km(lat, lng, p.lat, p.lng))[:limit]
+
+
+def _user_within_any_point(db: Session, mp: "MissingPet", lat: float, lng: float) -> bool:
+    """True se (lat,lng) está dentro do raio efetivo do ponto original do
+    alerta ou de qualquer ponto extra aberto por avistamento."""
+    if mp.lat is not None and mp.lng is not None:
+        if _haversine_km(lat, lng, mp.lat, mp.lng) <= _effective_radius_km(mp):
+            return True
+    points = (
+        db.query(MissingPetMonitorPoint)
+        .filter(MissingPetMonitorPoint.missing_pet_id == mp.id, MissingPetMonitorPoint.source != "original")
+        .all()
+    )
+    for pt in points:
+        if pt.lat is None or pt.lng is None:
+            continue
+        if _haversine_km(lat, lng, pt.lat, pt.lng) <= _point_effective_radius_km(pt, mp.species):
+            return True
+    # sem localização nenhuma no alerta: mantém o comportamento antigo (não filtra)
+    return (mp.lat is None or mp.lng is None) and not points
+
+
+def _active_ids_with_monitor_point_near(db: Session, lat: float, lng: float, days: int = 30) -> set:
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    d_lat = 30.0 / 111.0
+    d_lng = 30.0 / (111.0 * max(math.cos(math.radians(lat)), 0.1))
+    rows = (
+        db.query(MissingPetMonitorPoint.missing_pet_id)
+        .join(MissingPet, MissingPet.id == MissingPetMonitorPoint.missing_pet_id)
+        .filter(
+            MissingPet.status == "active",
+            MissingPet.created_at >= since,
+            MissingPetMonitorPoint.source != "original",
+            MissingPetMonitorPoint.lat >= lat - d_lat, MissingPetMonitorPoint.lat <= lat + d_lat,
+            MissingPetMonitorPoint.lng >= lng - d_lng, MissingPetMonitorPoint.lng <= lng + d_lng,
+        )
+        .distinct()
+        .all()
+    )
+    return {r[0] for r in rows}
 
 
 def _user_location(db: Session, user_id: str):
@@ -1114,7 +1157,14 @@ def catch_up_missing_pet_alerts_for_user(user_id: str, lat=None, lng=None, db: S
         if lat is None or lng is None:
             return 0
 
-        pets = _nearby_active_missing_pets(db, lat, lng, radius_km=30, days=21, limit=25)
+        pets = _nearby_active_missing_pets(
+            db, lat, lng, radius_km=30, days=30, limit=25, require_photo=False,
+        )
+        # Alertas cujo ponto ORIGINAL está longe mas que ganharam um ponto
+        # extra (avistamento) perto deste usuário também entram.
+        extra_ids = _active_ids_with_monitor_point_near(db, lat, lng, days=30) - {p.id for p in pets}
+        if extra_ids:
+            pets = pets + db.query(MissingPet).filter(MissingPet.id.in_(extra_ids)).all()
         if not pets:
             return 0
 
@@ -1130,10 +1180,10 @@ def catch_up_missing_pet_alerts_for_user(user_id: str, lat=None, lng=None, db: S
                 continue
             if mp.id in already_notified_pet_ids:
                 continue
-            # raio EFETIVO do alerta (cresce com o tempo), não os 30 km da busca
-            if mp.lat is not None and mp.lng is not None:
-                if _haversine_km(lat, lng, mp.lat, mp.lng) > _effective_radius_km(mp):
-                    continue
+            # raio EFETIVO do alerta (cresce com o tempo), não os 30 km da busca;
+            # vale o ponto original OU qualquer ponto de avistamento.
+            if not _user_within_any_point(db, mp, lat, lng):
+                continue
 
             location_part = f"Visto em: {mp.last_seen_location}. " if mp.last_seen_location else ""
             payload = {
@@ -1726,7 +1776,7 @@ async def create_public_missing_pet(
         missing_time=body.missing_time,
         photo_url=photo_url,
         status="active",
-        current_radius_km=30.0,
+        current_radius_km=2.0,  # mesma regra do alerta de tutor: começa em 2 km e cresce por espécie
         created_at=datetime.now(timezone.utc),
     )
     db.add(mp)
