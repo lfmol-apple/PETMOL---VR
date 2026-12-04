@@ -7,7 +7,9 @@ version = "0.1.0"
 description = "Price comparison API for pet products"
 requires-python = ">=3.9"
 dependencies = [
-    "fastapi>=0.109.0",
+    # Teto = versão em produção (requirements.txt: 0.128.0). O fastapi 0.162+ quebrou toda a suíte
+    # (TypeError em fastapi/telemetry/_asgi.py) e o CI, que instala daqui, ficou vermelho em 04/12/2026.
+    "fastapi>=0.109.0,<0.129",
     "uvicorn[standard]>=0.27.0",
     "httpx>=0.26.0",
     "pydantic>=2.5.0",
