@@ -104,8 +104,7 @@ describe('openPetzPartnerStore — Capacitor', () => {
   // (@capgo/inappbrowser), pra dividirem a sessão de cookies.
 
   describe('cart prefill', () => {
-    it('URLs válidas → openWebView(cupom, hidden) → setUrl(produto) → show() no /checkout/cart; nunca @capacitor/browser', async () => {
-      vi.useFakeTimers();
+    it('carrinho pré-montado DESLIGADO: URLs válidas NÃO abrem a WebView invisível — vão pela ponte /go/petz com o produto na busca', async () => {
       vi.stubGlobal('open', vi.fn());
       const { openPetzPartnerStore } = await import('./homeShoppingPartners');
       const p = openPetzPartnerStore({
@@ -114,36 +113,14 @@ describe('openPetzPartnerStore — Capacitor', () => {
         couponApplyUrl: COUPON_APPLY_URL,
         cartAddUrl: CART_ADD_URL,
       });
-      await vi.waitFor(() => expect(iabOpenWebView).toHaveBeenCalledTimes(1));
-      const openArg = iabOpenWebView.mock.calls[0][0];
-      expect(openArg.url).toBe(COUPON_APPLY_URL);
-      expect(openArg.hidden).toBe(true);
-      expect(openArg.preventDeeplink).toBe(true);
-
-      // hop 2 dispara depois do delay
-      await vi.advanceTimersByTimeAsync(1600);
-      expect(iabSetUrl).toHaveBeenCalledWith({ url: CART_ADD_URL });
-      expect(iabShow).not.toHaveBeenCalled();
-
-      // a Petz redireciona pro carrinho → urlChangeEvent → show()
-      const onUrlChange = iabAddListener.mock.calls[0][1] as (d: { url: string }) => void;
-      onUrlChange({ url: 'https://www.petz.com.br/checkout/cart/1357099' });
-      await vi.waitFor(() => expect(iabShow).toHaveBeenCalledTimes(1));
-
+      await vi.waitFor(() => expect(browserOpen).toHaveBeenCalledTimes(1));
+      expect(iabOpenWebView).not.toHaveBeenCalled();
+      expect(iabSetUrl).not.toHaveBeenCalled();
+      const bridge = new URL(browserOpen.mock.calls[0][0].url as string);
+      expect(bridge.pathname).toBe('/go/petz');
+      expect(bridge.searchParams.get('to')).toBe(SEARCH_URL); // produto aparece na tela
       await p;
-      expect(browserOpen).not.toHaveBeenCalled();
       expect(writeText).toHaveBeenCalledWith('PETMOL');
-    });
-
-    it('safety timeout revela a WebView mesmo sem o urlChangeEvent do carrinho', async () => {
-      vi.useFakeTimers();
-      vi.stubGlobal('open', vi.fn());
-      const { openPetzPartnerStore } = await import('./homeShoppingPartners');
-      const p = openPetzPartnerStore({ productName: 'X', couponApplyUrl: COUPON_APPLY_URL, cartAddUrl: CART_ADD_URL });
-      await vi.waitFor(() => expect(iabOpenWebView).toHaveBeenCalled());
-      await vi.advanceTimersByTimeAsync(1600 + 9000);
-      expect(iabShow).toHaveBeenCalledTimes(1);
-      await p;
     });
 
     it('cartAddUrl inválido (host errado) → cai no fluxo da ponte, sem inappbrowser', async () => {
@@ -166,16 +143,6 @@ describe('openPetzPartnerStore — Capacitor', () => {
       await openPetzPartnerStore({ productName: 'X', cartAddUrl: CART_ADD_URL });
       await vi.waitFor(() => expect(browserOpen).toHaveBeenCalled());
       expect(iabOpenWebView).not.toHaveBeenCalled();
-      expect(new URL(browserOpen.mock.calls[0][0].url as string).pathname).toBe('/go/petz');
-    });
-
-    it('inappbrowser indisponível (openWebView rejeita) → fecha e cai no fluxo da ponte', async () => {
-      iabOpenWebView.mockRejectedValueOnce(new Error('no native impl in binary'));
-      vi.stubGlobal('open', vi.fn());
-      const { openPetzPartnerStore } = await import('./homeShoppingPartners');
-      await openPetzPartnerStore({ productName: 'X', couponApplyUrl: COUPON_APPLY_URL, cartAddUrl: CART_ADD_URL });
-      await vi.waitFor(() => expect(browserOpen).toHaveBeenCalled());
-      expect(iabClose).toHaveBeenCalled();
       expect(new URL(browserOpen.mock.calls[0][0].url as string).pathname).toBe('/go/petz');
     });
   });
