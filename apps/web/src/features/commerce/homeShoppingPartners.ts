@@ -411,6 +411,15 @@ export function navigateToPartnerUrl(rawUrl: string, opts?: { title?: string }):
 
 export const PETZ_COUPON_CODE = 'PETMOL';
 
+/**
+ * Carrinho pré-montado da Petz (2 saltos: aplicarCupom → comprarAgora) DESLIGADO no cliente em 04/12/2026.
+ * No app nativo ele abria uma WebView invisível e só a revelava ao chegar no carrinho (ou após 9s); a Petz passou a
+ * recusar acessos automatizados (Access Denied), então o tutor via o app parado e depois uma tela vazia ("lenta e não
+ * abre"). O caminho simples (ponte /go/petz → busca/vitrine + cupom copiado) é o que fica. O código do fluxo segue
+ * aqui, intacto, para religar quando a Petz permitir: basta mudar para true.
+ */
+const PETZ_CART_PREFILL_ENABLED = false;
+
 export const PETZ_PARTNER_STORE_URL = 'https://www.petz.com.br/parceiro/PETMOL';
 const PETZ_ALLOWED_HOSTS = ['petz.com.br', 'www.petz.com.br'];
 
@@ -714,8 +723,9 @@ export async function openPetzPartnerStore(
   const searchUrl = (opts.searchUrl ?? '').trim();
   const couponApplyUrl = (opts.couponApplyUrl ?? '').trim();
   const cartAddUrl = (opts.cartAddUrl ?? '').trim();
-  const canPrefillCart =
+  const hasPrefillPair =
     isPetzCouponApplyUrl(couponApplyUrl) && isPetzCartAddUrl(cartAddUrl);
+  const canPrefillCart = PETZ_CART_PREFILL_ENABLED && hasPrefillPair;
 
   // Cupom no tempo do gesto (onClick) — a cópia COMEÇA aqui, mas NÃO se
   // espera por ela antes de navegar: `await` no clipboard gasta o gesto do
@@ -768,7 +778,7 @@ export async function openPetzPartnerStore(
   // Fora do carrinho pré-montado: `destination: 'cart'` do backend vira
   // "prefira a busca" no fallback (o produto aparece na tela), senão a
   // vitrine fixa.
-  const preferSearch = Boolean(opts.preferSearch) || (canPrefillCart && Boolean(searchUrl));
+  const preferSearch = Boolean(opts.preferSearch) || (hasPrefillPair && Boolean(searchUrl));
   const target =
     preferSearch && searchUrl && isSafePetzTarget(searchUrl) ? searchUrl : PETZ_PARTNER_STORE_URL;
 

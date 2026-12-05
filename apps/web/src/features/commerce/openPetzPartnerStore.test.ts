@@ -177,10 +177,9 @@ describe('openPetzPartnerStore', () => {
       vi.useRealTimers();
     });
 
-    it('abre popup no aplicarCupom e ~2,2s depois navega o MESMO popup pro comprarAgora — sem a ponte', async () => {
+    it('carrinho pré-montado DESLIGADO: NÃO abre popup em 2 saltos — vai pela ponte /go/petz', async () => {
       vi.useFakeTimers();
-      const popup = { location: { href: '' } };
-      const openSpy = vi.fn().mockReturnValue(popup);
+      const openSpy = vi.fn().mockReturnValue({ location: { href: '' } });
       vi.stubGlobal('open', openSpy);
 
       const { openPetzPartnerStore } = await import('./homeShoppingPartners');
@@ -188,26 +187,9 @@ describe('openPetzPartnerStore', () => {
 
       expect(result).toBe(true); // cupom copiado
       expect(openSpy).toHaveBeenCalledTimes(1);
-      expect(openSpy.mock.calls[0][0]).toBe(COUPON_APPLY);
-      expect(popup.location.href).toBe(''); // hop 2 ainda não
-
-      vi.advanceTimersByTime(2200);
-      expect(popup.location.href).toBe(CART_ADD); // hop 2
-
-      // a ponte /go/petz NÃO foi usada — só a chamada do popup
-      expect(openSpy).toHaveBeenCalledTimes(1);
-    });
-
-    it('popup bloqueado (window.open → null) → cai na ponte /go/petz', async () => {
-      const openSpy = vi.fn().mockReturnValue(null);
-      vi.stubGlobal('open', openSpy);
-
-      const { openPetzPartnerStore } = await import('./homeShoppingPartners');
-      await openPetzPartnerStore({ couponApplyUrl: COUPON_APPLY, cartAddUrl: CART_ADD });
-
-      // 1ª chamada = tentativa de popup (null); 2ª = a ponte
-      expect(openSpy).toHaveBeenCalledTimes(2);
-      expect(new URL(openSpy.mock.calls[1][0] as string).pathname).toBe('/go/petz');
+      expect(new URL(openSpy.mock.calls[0][0] as string).pathname).toBe('/go/petz');
+      vi.advanceTimersByTime(5000);
+      expect(openSpy).toHaveBeenCalledTimes(1); // nenhum 2º salto
     });
 
     it('PWA instalado no iOS (standalone) → NÃO abre popup (window.open escaparia pro Safari)', async () => {
