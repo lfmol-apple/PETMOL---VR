@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { isStoreNativeOpenUrl } from './storeNativeOpen';
+import { describe, expect, it, vi } from 'vitest';
+import { isStoreNativeOpenUrl, isStoreNativeOpenUser } from './storeNativeOpen';
 
 describe('isStoreNativeOpenUrl', () => {
   it('só lojas cuja comissão vai no link: Mercado Livre, Shopee e Amazon', () => {
@@ -11,5 +11,15 @@ describe('isStoreNativeOpenUrl', () => {
     for (const u of ['https://www.cobasi.com.br/x/p', 'https://mais.app/IvUCAG', 'https://www.petz.com.br/parceiro/PETMOL', 'http://meli.la/x', 'lixo', '']) {
       expect(isStoreNativeOpenUrl(u)).toBe(false);
     }
+  });
+});
+
+describe('isStoreNativeOpenUser — modo desligado', () => {
+  it('nunca abre o app nativo da loja (nem para admin) e nem consulta a rede: as lojas abrem dentro do PETMOL', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    expect(await isStoreNativeOpenUser()).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

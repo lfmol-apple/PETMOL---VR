@@ -38,10 +38,19 @@ export function isStoreNativeOpenUrl(url: string): boolean {
   }
 }
 
+/**
+ * DESLIGADO em 04/12/2026 por decisão do dono: as lojas devem abrir DENTRO do ambiente do PETMOL (navegador interno do
+ * app, via Browser.open — a faixa "Concluir" fica no topo e o tutor volta ao PETMOL), e não no app nativo da loja. Era um
+ * modo só da conta do dono (admin); com a chave desligada, a conta do dono passa a se comportar como a dos tutores.
+ * O código do modo fica aqui, intacto, para religar: basta mudar para true.
+ */
+const STORE_NATIVE_OPEN_ENABLED = false;
+
 let cached: boolean | null = null;
 
 /** true só se a conta logada é admin (o dono). Falha de rede/sem login → false (comportamento de sempre). */
 export async function isStoreNativeOpenUser(): Promise<boolean> {
+  if (!STORE_NATIVE_OPEN_ENABLED) return false;
   if (cached !== null) return cached;
   try {
     const token = getToken();
@@ -63,7 +72,7 @@ export function resetStoreNativeOpenCache(): void {
 /** Aquece o resultado ao abrir a Loja (só no iPhone nativo), para o toque na loja não esperar rede. */
 export function warmStoreNativeOpen(): void {
   try {
-    if (Capacitor.isNativePlatform() && Capacitor.getPlatform?.() === 'ios') void isStoreNativeOpenUser();
+    if (STORE_NATIVE_OPEN_ENABLED && Capacitor.isNativePlatform() && Capacitor.getPlatform?.() === 'ios') void isStoreNativeOpenUser();
   } catch { /* melhor esforço */ }
 }
 

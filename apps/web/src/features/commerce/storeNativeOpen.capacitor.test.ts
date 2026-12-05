@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// iPhone, só a conta do dono: Mercado Livre, Shopee e Amazon abrem DIRETO no app nativo da loja (o iOS mostra o "◀ PETMOL"),
-// com o link INTACTO. Tutores, Cobasi e Petz seguem como sempre. Android: ponte só da Cobasi.
+// Decisão do dono (04/12/2026): todas as lojas abrem DENTRO do PETMOL (Browser.open), com o link intacto — inclusive na conta
+// do dono. O modo antigo (app nativo da loja) está desligado em storeNativeOpen.ts. Android: ponte só da Cobasi.
 
 const browserOpen = vi.fn().mockResolvedValue(undefined);
 const track = vi.fn().mockResolvedValue(undefined);
@@ -31,24 +31,24 @@ async function load(platform: string, opts: { token?: string | null; adminStatus
   return import('./homeShoppingPartners');
 }
 
-describe('iPhone: loja abre direto no app nativo (só dono)', () => {
+describe('iPhone: lojas abrem dentro do PETMOL (modo app nativo da loja DESLIGADO)', () => {
   beforeEach(() => { browserOpen.mockClear(); track.mockClear(); });
   afterEach(() => { vi.resetModules(); vi.unstubAllGlobals(); vi.doUnmock('@capacitor/core'); vi.doUnmock('@/lib/auth-token'); });
 
-  it.each([['Mercado Livre', ML], ['Shopee', SHOPEE], ['Amazon', AMAZON]])('dono: %s é entregue ao iOS com o link INTACTO (sem navegador intermediário)', async (_n, link) => {
+  it.each([['Mercado Livre', ML], ['Shopee', SHOPEE], ['Amazon', AMAZON]])('dono (admin): %s abre DENTRO do PETMOL (navegador interno), com o link INTACTO — nunca no app nativo da loja', async (_n, link) => {
     const { navigateToPartnerUrl } = await load('ios');
     navigateToPartnerUrl(link, { title: _n });
-    await vi.waitFor(() => expect(hrefSet).toEqual([link]));
-    expect(browserOpen).not.toHaveBeenCalled();
-    await vi.waitFor(() => expect(track).toHaveBeenCalled());
-    expect(track.mock.calls[0][0].metadata).toMatchObject({ mode: 'native_app_direct' });
+    await vi.waitFor(() => expect(browserOpen).toHaveBeenCalled());
+    expect(browserOpen.mock.calls[0][0].url).toBe(link);
+    expect(hrefSet).toEqual([]); // não entregou o link ao iOS (app nativo da loja)
   });
 
-  it('Amazon sem etiqueta: o link entregue ao iOS já leva a etiqueta do PETMOL', async () => {
+  it('Amazon sem etiqueta: o link aberto dentro do PETMOL já leva a etiqueta', async () => {
     const { navigateToPartnerUrl } = await load('ios');
     navigateToPartnerUrl('https://www.amazon.com.br/s?k=ração', { title: 'Amazon' });
-    await vi.waitFor(() => expect(hrefSet.length).toBe(1));
-    expect(new URL(hrefSet[0]).searchParams.get('tag')).toBe('pelmol-20');
+    await vi.waitFor(() => expect(browserOpen).toHaveBeenCalled());
+    expect(new URL(browserOpen.mock.calls[0][0].url as string).searchParams.get('tag')).toBe('pelmol-20');
+    expect(hrefSet).toEqual([]);
   });
 
   it.each([['tutor (não é admin)', { adminStatus: 403 }], ['sem login', { token: null }], ['rede fora', { adminStatus: 'erro' as const }]])('%s: nada muda, abre pelo navegador de sempre', async (_n, o) => {
