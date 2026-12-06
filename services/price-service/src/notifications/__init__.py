@@ -720,6 +720,20 @@ def _live_medication_pet_titles(db) -> set:
     return {(pet_id, f"💊 {(title or '').strip()}") for pet_id, title in rows}
 
 
+def _grooming_subtype(title: Optional[str]) -> str:
+    """'bath_grooming' | 'grooming' | 'bath' | '' — lido do título do lembrete, ignorando emoji e formato antigo."""
+    t = (title or "").lower()
+    has_bath = "banho" in t
+    has_groom = "tosa" in t
+    if has_bath and has_groom:
+        return "bath_grooming"
+    if has_groom:
+        return "grooming"
+    if has_bath:
+        return "bath"
+    return ""
+
+
 def send_due_reminders() -> None:
     db = SessionLocal()
     try:
@@ -803,7 +817,11 @@ def send_due_reminders() -> None:
                 from ..pets.grooming_routine import grooming_paused
                 if grooming_paused(db, reminder.pet_id):
                     continue
-            if reminder.type in _UNIQUE_PER_PET_TYPES:
+            if reminder.type == "grooming":
+                # Banho e banho e tosa são ROTINAS DIFERENTES (cada uma com o seu intervalo): um aviso de cada.
+                # Só colapsa duplicatas do MESMO subtipo (ex.: o antigo "Tosa: Rex" e o novo "✂️ Tosa: Rex").
+                dedup_key = (reminder.pet_id or "", reminder.type, _grooming_subtype(reminder.title))
+            elif reminder.type in _UNIQUE_PER_PET_TYPES:
                 dedup_key = (reminder.pet_id or "", reminder.type)
             elif reminder.type in _MED_TYPES:
                 dedup_key = (reminder.user_id, reminder.pet_id or "", reminder.type, _reminder_minute(reminder.remind_at))
@@ -886,7 +904,12 @@ def send_due_reminders() -> None:
                 "body": body,
                 "icon": cfg.get("icon", "/icons/icon-192x192.png"),
                 "badge": cfg.get("badge", "/icons/badge-mono.png"),
-                "tag": f"petmol-{reminder.type}-{reminder.pet_id or 'x'}",
+                # Banho e banho e tosa têm tags próprias: no Web Push a mesma tag faz o 2º aviso SUBSTITUIR o 1º na tela.
+                "tag": (
+                    f"petmol-{reminder.type}-{reminder.pet_id or 'x'}-{_grooming_subtype(reminder.title) or 'x'}"
+                    if reminder.type == "grooming"
+                    else f"petmol-{reminder.type}-{reminder.pet_id or 'x'}"
+                ),
                 "renotify": True,
                 "requireInteraction": True,
                 "vibrate": [300, 150, 300, 150, 300],
