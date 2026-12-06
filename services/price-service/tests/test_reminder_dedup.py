@@ -338,3 +338,45 @@ def test_live_medication_reminder_still_sends_normally(_iso):
         _med(db, uid, pid, "Meloxinew 1mg", past, datetime.now(timezone.utc))
     notif.send_due_reminders()
     assert len(sent) == 1 and "Meloxinew 1mg" in sent[0]["body"]
+
+
+def test_grooming_bath_and_bath_grooming_are_separate_routines_both_notified(_iso):
+    """Banho (a cada 10 dias) e banho e tosa (a cada 30) são rotinas diferentes: vencendo juntos, um aviso de cada."""
+    sent = _iso
+    uid, pid = str(uuid.uuid4()), str(uuid.uuid4())
+    past = datetime.now(timezone.utc) - timedelta(minutes=5)
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        _sub(db, uid)
+        _rem(db, uid, pid, "grooming", "🛁 Banho: Rex", past, now)
+        _rem(db, uid, pid, "grooming", "🛁 Banho e Tosa: Rex", past, now)
+
+    notif.send_due_reminders()
+
+    assert len(sent) == 2
+    # tags diferentes: no Web Push a mesma tag faria o 2º aviso apagar o 1º da tela
+    assert len({p["tag"] for p in sent}) == 2
+
+
+def test_grooming_duplicates_of_the_same_subtype_still_collapse(_iso):
+    """Dois lembretes de BANHO do mesmo pet (um herdado, um novo) continuam virando um aviso só."""
+    sent = _iso
+    uid, pid = str(uuid.uuid4()), str(uuid.uuid4())
+    past = datetime.now(timezone.utc) - timedelta(minutes=5)
+    with SessionLocal() as db:
+        _sub(db, uid)
+        _rem(db, uid, pid, "grooming", "Banho: Rex", past, past - timedelta(days=30))
+        _rem(db, uid, pid, "grooming", "🛁 Banho: Rex", past, datetime.now(timezone.utc))
+
+    notif.send_due_reminders()
+
+    assert len(sent) == 1
+
+
+def test_grooming_subtype_reads_the_title_ignoring_emoji_and_old_formats():
+    from src.notifications import _grooming_subtype as g
+    assert g("🛁 Banho: Rex") == "bath"
+    assert g("Banho e Tosa: Rex") == "bath_grooming"
+    assert g("🛁 Banho e tosa: Rex") == "bath_grooming"
+    assert g("✂️ Tosa: Rex") == "grooming"
+    assert g(None) == "" and g("Lembrete") == ""

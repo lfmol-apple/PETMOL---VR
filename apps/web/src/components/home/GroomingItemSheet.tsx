@@ -18,6 +18,7 @@ import { CARE_STATE, careStateFromDaysUntilDue } from '@/lib/careState';
 import { scheduleUniqueReminder, buildRemindAt, subtractDays } from '@/features/notifications/pushService';
 import { DateField } from '@/components/ui/DateField';
 import { groomingInsights, suggestedInterval } from '@/lib/groomingInsights';
+import { groomingSchedules } from '@/lib/groomingSchedules';
 import { DEFAULT_GROOMING_ROUTINE, effectiveGroomingRecords, saveGroomingRoutine, type GroomingRoutineConfig } from '@/lib/groomingRoutine';
 
 const PRIMARY_BTN = 'bg-[#0056D2] hover:bg-[#004ab8] active:bg-[#003f9e] text-white shadow-lg shadow-blue-500/25';
@@ -175,7 +176,10 @@ export function GroomingItemSheet({
   const nextEditableRecord = sorted.find((r) => !!r.next_recommended_date) ?? last;
   // Agendamento (atraso/"Já deu?"): só conta o que vale — desativado = nada; retomado = só registros novos.
   const paused = routine.active === false;
-  const schedLast = effectiveGroomingRecords(sorted, routine)[0] ?? null;
+  const effective = effectiveGroomingRecords(sorted, routine);
+  const schedLast = effective[0] ?? null;
+  // Rotinas por TIPO (banho a cada 10 dias, banho e tosa a cada 30…), só para MOSTRAR cada uma; nada é recalculado.
+  const schedules = groomingSchedules(effective);
   const nextDate = schedLast?.next_recommended_date?.split('T')[0] ?? null;
   const status = computeStatus(nextDate);
 
@@ -228,18 +232,20 @@ export function GroomingItemSheet({
   const [quickPhone, setQuickPhone] = useState('');
   const scrollBodyRef = useRef<HTMLDivElement>(null);
 
-  function openQuick(kind: 'did' | 'when') {
+  function openQuick(kind: 'did' | 'when', from?: GroomingRecord) {
     setQuick(kind);
     // 'did': hoje; 'when': a data que já está programada (se ainda não passou) ou amanhã
     const programada = nextDate && nextDate >= localTodayISO() ? nextDate : addDays(localTodayISO(), 1);
     setQuickDate(kind === 'did' ? localTodayISO() : programada);
     if (kind === 'did') {
-      setQuickType(last?.type === 'bath' ? 'bath' : 'bath_grooming');   // quase ninguém faz só tosa
-      setQuickFreq(String(last?.frequency_days ?? 15));        // padrão 15; o tutor muda para quantos quiser
-      setQuickTime(last?.scheduled_time || '09:00');
-      setQuickDaysBefore(String(last?.alert_days_before ?? 3));
-      setQuickPlace(last?.location || '');
-      setQuickPhone(last?.location_phone || '');
+      // Tocou numa rotina da lista: usa o que o TUTOR já definiu naquela rotina (tipo, intervalo, hora, petshop).
+      const base = from ?? last;
+      setQuickType(from ? from.type : last?.type === 'bath' ? 'bath' : 'bath_grooming');   // quase ninguém faz só tosa
+      setQuickFreq(String(base?.frequency_days ?? 15));        // padrão 15; o tutor muda para quantos quiser
+      setQuickTime(base?.scheduled_time || '09:00');
+      setQuickDaysBefore(String(base?.alert_days_before ?? 3));
+      setQuickPlace(base?.location || '');
+      setQuickPhone(base?.location_phone || '');
     }
     scrollBodyRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
@@ -315,7 +321,17 @@ export function GroomingItemSheet({
 
   // ── Histórico mais rico + intervalo sugerido ────────────────────────────────
   const refType: GroomingType = last?.type ?? 'bath_grooming';
-  const insights = groomingInsights(sorted);
+  // Médias e sugestões POR TIPO: banho semanal e banho e tosa mensal não podem se misturar numa média só.
+  const typeKey = schedLast?.type ?? last?.type;
+  const insightsAll = groomingInsights(sorted);
+  const insightsType = groomingInsights(sorted.filter((r) => r.type === typeKey));
+  const insights = { ...insightsAll, typicalDays: insightsType.typicalDays, averageDays: insightsType.averageDays };
+  // Intervalo entre um serviço e o anterior DO MESMO TIPO (é o que o tutor entende como "a cada X dias").
+  const gapById = new Map<string, number | null>();
+  for (const t of new Set(sorted.map((r) => r.type))) {
+    const subset = sorted.filter((r) => r.type === t);
+    groomingInsights(subset).gapsDays.forEach((g, i) => gapById.set(subset[i].id, g));
+  }
   const [showAllHistory, setShowAllHistory] = useState(false);
   // Tela simples: histórico e lembretes ficam FECHADOS (uma linha cada) até o tutor tocar.
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -872,6 +888,32 @@ export function GroomingItemSheet({
               {/* ── TELA RÁPIDA: uma coisa só, conforme a situação ───────────────── */}
               {panel === 'quick' && (
                 <>
+                  {/* Duas ou mais rotinas (ex.: banho a cada 10 dias + banho e tosa a cada 30): uma linha para cada. */}
+                  {!paused && schedules.length >= 2 && quick === null && (
+                    <div data-testid="rotinas" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                      <p className="mb-1.5 text-[12px] font-bold uppercase tracking-wide text-slate-500">Suas rotinas <span className="font-medium normal-case tracking-normal">· toque para registrar</span></p>
+                      <ul className="divide-y divide-slate-100">
+                        {schedules.map((r) => {
+                          const d = r.next_recommended_date!.split('T')[0];
+                          const st = computeStatus(d);
+                          const { icon, label } = groomingLabel(r.type);
+                          return (
+                            <li key={r.id} data-testid={`rotina-${r.type}`}>
+                              <button type="button" onClick={() => openQuick('did', r)}
+                                className="flex w-full items-center justify-between gap-3 py-2 text-left active:opacity-70">
+                                <span className="min-w-0 text-[14px] font-semibold text-[#1C1C1E]">
+                                  {icon} {label}
+                                  {r.frequency_days ? <span className="font-normal text-slate-500"> · a cada {r.frequency_days} dias</span> : null}
+                                </span>
+                                <span className={`flex-shrink-0 text-[13px] font-bold ${st.overdue ? 'text-amber-700' : 'text-emerald-700'}`}>{fmtDate(d)}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
                   {!paused && schedLast && !status.overdue && quick === null && (
                     <div data-testid="em-dia" className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
                       <p className="text-[16px] font-black leading-tight text-[#1C1C1E]">
@@ -1086,7 +1128,7 @@ export function GroomingItemSheet({
                       </div>
                     )}
                     {visibleHistory.map((rec, idx) => {
-                      const gap = insights.gapsDays[idx];
+                      const gap = gapById.get(rec.id) ?? null;
                       return (
                         <div key={rec.id}>
                           <div className="flex items-center gap-3 px-4 py-3">
@@ -1121,7 +1163,9 @@ export function GroomingItemSheet({
                             </div>
                           </div>
                           {gap != null && idx < visibleHistory.length - 1 && (
-                            <p data-testid="historico-intervalo" className="bg-[#F9F9FB] px-4 py-1 text-[11.5px] text-[#8E8E93]">⏱ {gap} dias entre os dois</p>
+                            <p data-testid="historico-intervalo" className="bg-[#F9F9FB] px-4 py-1 text-[11.5px] text-[#8E8E93]">
+                              ⏱ {visibleHistory[idx + 1]?.type === rec.type ? `${gap} dias entre os dois` : `${gap} dias desde o ${TYPE_LABELS[rec.type].toLowerCase()} anterior`}
+                            </p>
                           )}
                         </div>
                       );
