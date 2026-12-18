@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     medications_enabled: bool = True
     # Rotina do pet / lembrete de passeio (16/10/2026). DESLIGADO por padrão: religar = env ROUTINE_WALK_ENABLED=true + restart.
     routine_walk_enabled: bool = False
+    # Aviso de vacina criado pelo SERVIDOR quando o app não criou (registro rápido e leitura da
+    # carteirinha). Desligado por padrão: ligar só depois de conferir a contagem (vaccine_sync.plan).
+    vaccine_reminder_sync_enabled: bool = False
     # Registro agregado de demanda de busca (search_demand.py). DESLIGADO por padrão: ligar = env SEARCH_DEMAND_ENABLED=true + restart.
     # Nunca guarda tutor, IP, sessão, aparelho nem texto bruto; só contagem por dia + termo filtrado/GTIN. Desligada, nada é gravado.
     search_demand_enabled: bool = False
