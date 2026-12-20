@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { WebInstallStrip } from '@/components/guides/WebInstallStrip';
-import { getRaca, padraoUrl, RACAS } from '@/features/racas/data';
+import { getRaca, padraoUrl, TODAS } from '@/features/racas/data';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => RACAS.map((r) => ({ slug: r.slug }));
+export const generateStaticParams = () => TODAS.map((r) => ({ slug: r.slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const raca = getRaca((await params).slug);
@@ -50,7 +50,7 @@ export default async function RacaPage({ params }: Props) {
       </Link>
 
       <p className="mt-8 text-[12px] leading-relaxed text-slate-500">
-        {raca.padraoId && (<>Fontes: <a className="underline" href={padraoUrl(raca.padraoId)}>padrão da raça (CBKC/FCI)</a> para as medidas; </>)}
+        {raca.padraoId && (<>Fontes: <a className="underline" href={padraoUrl(raca.padraoId)}>padrão oficial da raça (CBKC)</a> {raca.cuidadosFonte ? 'para as medidas; ' : 'para as informações desta página. '}</>)}
         {raca.cuidadosFonte && (<><a className="underline" href={raca.cuidadosFonte}>petMD</a> e <a className="underline" href={raca.pdsaFonte}>PDSA</a> para os cuidados. </>)}
         Este texto não substitui o veterinário.
       </p>

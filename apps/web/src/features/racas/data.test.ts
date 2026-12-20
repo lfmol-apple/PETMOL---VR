@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RACAS } from './data';
+import { RACAS, TODAS } from './data';
 
 describe('páginas de raça', () => {
   it('slugs únicos e descrição que cabe no Google', () => {
@@ -11,6 +11,17 @@ describe('páginas de raça', () => {
       expect(r.padraoId, r.slug).toBeTruthy();
       expect(r.cuidadosFonte, r.slug).toContain('petmd.com/dog/breeds/');
       expect(r.pdsaFonte, r.slug).toContain('pdsa.org.uk/');
+    }
+  });
+
+  it('todas as raças: endereço único, padrão citado e nada vazio', () => {
+    expect(TODAS.length).toBeGreaterThanOrEqual(84);
+    expect(new Set(TODAS.map((r) => r.slug)).size).toBe(TODAS.length);
+    for (const r of TODAS) {
+      expect(r.descricao.length, r.slug).toBeLessThanOrEqual(160);
+      if (r.slug !== 'vira-lata') expect(r.padraoId, r.slug).toBeTruthy();
+      for (const [rotulo, valor] of r.medidas) expect(valor, `${r.slug} ${rotulo}`).toBeTruthy();
+      for (const [, texto] of r.cuidados) expect(texto, r.slug).toBeTruthy();
     }
   });
 });
