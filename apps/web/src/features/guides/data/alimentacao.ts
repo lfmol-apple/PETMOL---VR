@@ -145,7 +145,7 @@ export const alimentacaoGuides: Guide[] = [
     title: 'Quanto tempo dura um saco de ração? Calculadora e tabela',
     seoTitle: 'Quanto tempo dura um saco de ração? Calcule agora',
     seoDescription:
-      'Um saco de 10 kg, com 200 g por dia, dura 50 dias. Calcule o seu na calculadora grátis, sem cadastro, e saiba quando comprar de novo.',
+      'Um saco de 10 kg, com 200 g por dia, dura 50 dias. Calcule o seu na calculadora, sem cadastro, e saiba quando comprar de novo.',
     category: 'alimentacao',
     description:
       'Dá para calcular exatamente: peso do saco em gramas dividido pelo consumo diário. Use a calculadora e planeje a recompra antes de acabar.',

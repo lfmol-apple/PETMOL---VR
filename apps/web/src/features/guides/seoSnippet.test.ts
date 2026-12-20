@@ -14,7 +14,7 @@ describe('título e resumo exibidos na busca', () => {
   });
   it('a guia do gato também ganha o texto de busca', async () => {
     const m = await meta('gato-fugiu-de-casa-volta-sozinho-o-que-fazer');
-    expect(m.title).toBe('Gato fugiu de casa: ele volta sozinho? Onde procurar | Guias PETMOL');
+    expect(m.title).toBe('Meu gato sumiu: ele volta sozinho? O que fazer | Guias PETMOL');
   });
   it('o exemplo prometido no resumo bate com a calculadora', () => {
     expect(bagDuration({ bagKg: 10, dailyGrams: 200 }).days).toBe(50);
