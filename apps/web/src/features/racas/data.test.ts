@@ -15,7 +15,7 @@ describe('páginas de raça', () => {
   });
 
   it('todas as raças: endereço único, padrão citado e nada vazio', () => {
-    expect(TODAS.length).toBeGreaterThanOrEqual(113);
+    expect(TODAS.length).toBeGreaterThanOrEqual(120);
     expect(new Set(TODAS.map((r) => r.slug)).size).toBe(TODAS.length);
     for (const r of TODAS) {
       expect(r.descricao.length, r.slug).toBeLessThanOrEqual(160);

@@ -4,9 +4,13 @@
  * quando o próprio perfil o informa. Campo vazio = o perfil não diz e a página não mostra.
  * Linha: [slug da FIFe, slug do site, nome, aparência, temperamento, história, medidas "Rótulo=valor|..."].
  */
-export type Gato = [fife: string, slug: string, nome: string, aparencia: string, temperamento: string, historia: string, medidas: string];
+export type Gato = [fonte: string, slug: string, nome: string, aparencia: string, temperamento: string, historia: string, medidas: string];
 
-export const fifeUrl = (fife: string) => `https://fifeweb.org/cats/breeds/${fife}/`;
+/** O primeiro campo é o slug da FIFe ou, para raças que a FIFe não tem, o endereço completo do perfil da CFA (gatos-cfa.ts). */
+export const fonteDoGato = (ref: string) =>
+  ref.startsWith('http')
+    ? { nome: 'perfil oficial da raça na CFA (Cat Fanciers’ Association)', sigla: 'CFA (Cat Fanciers’ Association)', url: ref }
+    : { nome: 'perfil oficial da raça na FIFe', sigla: 'FIFe (Fédération Internationale Féline)', url: `https://fifeweb.org/cats/breeds/${ref}/` };
 
 export const GATOS: Gato[] = [
   ['abyssinian', 'gato-abyssinian', 'Abyssinian',
