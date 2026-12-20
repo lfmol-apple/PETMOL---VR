@@ -53,6 +53,18 @@ def _pg_add_column_if_missing(conn, table: str, column: str, ddl_type: str) -> b
     return True
 
 
+def _pg_drop_not_null(conn, table: str, column: str) -> bool:
+    """Passa a aceitar valor vazio na coluna. Não altera nenhum dado; roda uma vez só."""
+    row = conn.execute(text(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = :t AND column_name = :c AND is_nullable = 'NO'"
+    ), {"t": table, "c": column}).fetchone()
+    if not row:
+        return False
+    conn.execute(text(f'ALTER TABLE "{table}" ALTER COLUMN "{column}" DROP NOT NULL'))
+    return True
+
+
 def _pg_migrate_broadcast_safe(conn) -> None:
     """Envio avulso SEGURO (admin/broadcast_safe.py): estado por destinatário + o que a retomada lê do banco. Tudo anulável e aditivo.
     O índice único é PARCIAL (só linhas com estado): as linhas antigas têm state NULL, então nada pode falhar por duplicata histórica."""
@@ -107,6 +119,8 @@ def run_pg_migrations(engine: Engine) -> None:
         _pg_add_column_if_missing(conn, "vaccine_records", "reminder_date", "DATE")
         _pg_add_column_if_missing(conn, "vaccine_records", "reminder_time", "TEXT")
         _pg_add_column_if_missing(conn, "vaccine_records", "reminder_enabled", "BOOLEAN DEFAULT FALSE")
+        # "Dispensar lembrete" apaga a próxima dose (antes dava erro).
+        _pg_drop_not_null(conn, "vaccine_records", "next_dose_date")
         _pg_add_column_if_missing(conn, "parasite_control_records", "reminder_date", "DATE")
         _pg_add_column_if_missing(conn, "parasite_control_records", "reminder_time", "TEXT")
         _pg_add_column_if_missing(conn, "events", "deleted_at", "TIMESTAMPTZ")

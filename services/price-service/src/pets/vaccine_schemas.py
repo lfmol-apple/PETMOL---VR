@@ -91,6 +91,8 @@ class VaccineRecordOut(VaccineRecordBase):
     """Schema for returning a vaccine record."""
     id: str
     pet_id: str
+    # Vazia quando o tutor dispensou o lembrete. Para CADASTRAR continua obrigatória (base).
+    next_dose_date: OptionalUtcInstant = None
     created_at: UtcInstant
     updated_at: UtcInstant
     deleted: bool = False
@@ -133,7 +135,7 @@ class VaccineRecordSync(BaseModel):
     pet_id: str
     vaccine_name: str
     applied_date: UtcInstant
-    next_dose_date: UtcInstant  # Obrigatório no sync também
+    next_dose_date: OptionalUtcInstant = None  # vazia = lembrete dispensado
     dose_number: Optional[int] = None
     notes: Optional[str] = None
     created_at: UtcInstant

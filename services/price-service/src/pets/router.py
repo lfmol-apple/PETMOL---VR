@@ -291,6 +291,24 @@ def get_vaccine(
     return vaccine
 
 
+def _cancel_vaccine_reminders(db: Session, vaccine: VaccineRecord) -> None:
+    """Tutor dispensou o lembrete: tira da fila o aviso ainda não enviado desta vacina,
+    a não ser que outro registro com o mesmo nome ainda tenha próxima dose."""
+    from ..notifications import Reminder
+
+    other = db.query(VaccineRecord.id).filter(
+        VaccineRecord.pet_id == vaccine.pet_id, VaccineRecord.id != vaccine.id,
+        VaccineRecord.deleted.isnot(True), VaccineRecord.vaccine_name == vaccine.vaccine_name,
+        VaccineRecord.next_dose_date >= datetime.utcnow(),
+    ).first()
+    if other:
+        return
+    db.query(Reminder).filter(
+        Reminder.pet_id == vaccine.pet_id, Reminder.type == "vaccine", Reminder.sent == False,  # noqa: E712
+        Reminder.title == f"💉 Reforço: {vaccine.vaccine_name}",
+    ).delete(synchronize_session=False)
+
+
 @router.patch("/vaccines/{vaccine_id}", response_model=VaccineRecordOut)
 def update_vaccine(
     vaccine_id: str,
@@ -326,6 +344,9 @@ def update_vaccine(
             value = value[:5] or None
         setattr(vaccine, field, value)
     
+    if "next_dose_date" in payload.model_fields_set and payload.next_dose_date is None:
+        _cancel_vaccine_reminders(db, vaccine)
+
     vaccine.updated_at = datetime.utcnow()
     
     db.commit()
