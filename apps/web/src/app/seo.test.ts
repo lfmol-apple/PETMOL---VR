@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), notFound: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => '/', notFound: vi.fn() }));
 vi.mock('@/lib/auth-token', () => ({ getToken: () => null }));
 vi.mock('@/lib/landingEvents', () => ({ trackLandingEvent: vi.fn(), trackDownloadClick: vi.fn() }));
 

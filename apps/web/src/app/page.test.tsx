@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 const fetchMock = vi.fn();
 const routerReplace = vi.fn();
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: routerReplace }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: routerReplace }), usePathname: () => '/' }));
 vi.mock('@/lib/auth-token', () => ({ getToken: () => null }));
 vi.mock('@/lib/nativeApp', () => ({ isNativeAppClient: () => false }));
 
