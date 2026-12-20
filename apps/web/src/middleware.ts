@@ -29,7 +29,7 @@ const PUBLIC_PATHS = [
   '/sobre',
   '/politica-editorial',
   '/transparencia',
-  '/racas/',
+  '/racas',
   '/nomes-para-cachorro',
 ];
 
