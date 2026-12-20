@@ -29,6 +29,8 @@ const PUBLIC_PATHS = [
   '/sobre',
   '/politica-editorial',
   '/transparencia',
+  '/racas/',
+  '/nomes-para-cachorro',
 ];
 
 // Exportado só pra teste (middleware.test.ts) — comportamento idêntico,
