@@ -47,6 +47,8 @@ def overdue_tutors(db: Session, now: Optional[datetime] = None) -> dict[str, lis
     already = {r[0] for r in db.query(AdminNoticeLog.user_id).filter(AdminNoticeLog.notice_key == vsn.NOTICE_KEY).all()}
     out: dict[str, list[tuple[str, str]]] = {}
     for _ap, rec, pet in latest.values():
+        if not rec.next_dose_date:
+            continue
         nd = rec.next_dose_date if rec.next_dose_date.tzinfo else rec.next_dose_date.replace(tzinfo=timezone.utc)
         uid = str(pet.user_id)
         if nd >= now or uid in already:

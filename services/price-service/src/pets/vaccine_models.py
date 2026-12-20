@@ -25,7 +25,8 @@ class VaccineRecord(Base):
     # ✅ CAMPOS PRINCIPAIS (obrigatórios)
     vaccine_name: Mapped[str] = mapped_column(String(200), nullable=False)
     applied_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    next_dose_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)  # OBRIGATÓRIO!
+    # Obrigatória ao cadastrar (schema); fica vazia só quando o tutor dispensa o lembrete.
+    next_dose_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     
     # ✅ CAMPOS OPCIONAIS (recomendados)
     dose_number: Mapped[Optional[int]] = mapped_column(nullable=True)

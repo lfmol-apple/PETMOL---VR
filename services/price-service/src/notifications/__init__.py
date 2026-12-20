@@ -734,6 +734,28 @@ def _grooming_subtype(title: Optional[str]) -> str:
     return ""
 
 
+def _combine_vaccine_reminders(group: list) -> Optional[tuple]:
+    """Várias vacinas do mesmo pet no mesmo minuto viram UM aviso com todos os nomes.
+    None quando é uma vacina só (vale o título/texto do próprio lembrete)."""
+    names: dict = {}
+    for r in group:
+        text = (r.title or "").split("Reforço:", 1)[-1].strip()
+        for name in text.split(" e "):
+            for part in name.split(", "):
+                if part.strip():
+                    names.setdefault(part.strip().lower(), part.strip())
+    if len(names) < 2:
+        return None
+    ordered = list(names.values())
+    joined = ", ".join(ordered[:-1]) + " e " + ordered[-1]
+    return (f"💉 Reforço: {joined}", "Hora de agendar o reforço com o veterinário. Confira a data na carteirinha.")
+
+
+def _vaccine_key(r) -> tuple:
+    # Sem o user_id quando há pet: os destinatários saem do pet, então tutor e cuidador não recebem dobrado.
+    return (r.pet_id or r.user_id, "vaccine", _reminder_minute(r.remind_at))
+
+
 def send_due_reminders() -> None:
     db = SessionLocal()
     try:
@@ -799,7 +821,12 @@ def send_due_reminders() -> None:
                 med_groups.setdefault(
                     (r.user_id, r.pet_id or "", r.type, _reminder_minute(r.remind_at)), []
                 ).append(r)
-        med_followers: list = []  # (líder, seguidor)
+        med_followers: list = []  # (líder, seguidor) — remédios e vacinas
+        # Vacinas do mesmo pet no mesmo minuto: idem (antes, uma delas era consumida sem avisar).
+        vaccine_groups: dict = {}
+        for r in due:
+            if r.type == "vaccine":
+                vaccine_groups.setdefault(_vaccine_key(r), []).append(r)
 
         for reminder in due:
             # Medicamentos desativados no PETMOL 1.0 (ver
@@ -825,6 +852,8 @@ def send_due_reminders() -> None:
                 dedup_key = (reminder.pet_id or "", reminder.type)
             elif reminder.type in _MED_TYPES:
                 dedup_key = (reminder.user_id, reminder.pet_id or "", reminder.type, _reminder_minute(reminder.remind_at))
+            elif reminder.type == "vaccine":
+                dedup_key = _vaccine_key(reminder)
             else:
                 dedup_key = (reminder.user_id, reminder.pet_id or "", reminder.type, reminder.remind_at)
             is_duplicate = dedup_key in seen
@@ -836,6 +865,9 @@ def send_due_reminders() -> None:
                     # enviado quando o líder for (ver pós-passo abaixo).
                     leader = med_groups[dedup_key][0]
                     med_followers.append((leader, reminder))
+                    continue
+                if reminder.type == "vaccine":
+                    med_followers.append((vaccine_groups[dedup_key][0], reminder))
                     continue
                 logger.info(f"Reminder {reminder.id}: duplicado suprimido — marcado como enviado")
                 reminder.sent = True
@@ -896,6 +928,10 @@ def send_due_reminders() -> None:
                 combo = _combine_medication_reminders(
                     med_groups.get(dedup_key, [reminder]), getattr(pet, "name", None), getattr(pet, "sex", None)
                 )
+                if combo:
+                    title, body = combo
+            elif reminder.type == "vaccine":
+                combo = _combine_vaccine_reminders(vaccine_groups[dedup_key])
                 if combo:
                     title, body = combo
 

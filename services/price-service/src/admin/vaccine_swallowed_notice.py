@@ -106,6 +106,8 @@ def affected_pets(db: Session, now: Optional[datetime] = None) -> dict[str, list
         if not row:
             continue
         rec, pet = row
+        if not rec.next_dose_date:
+            continue
         # só avisa quem AINDA vê a vacina atrasada (quem tocou 2x no mesmo dia, sem erro, tem a próxima dose no futuro)
         nd = rec.next_dose_date if rec.next_dose_date.tzinfo else rec.next_dose_date.replace(tzinfo=timezone.utc)
         if nd >= now:
