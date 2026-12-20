@@ -15,11 +15,12 @@ describe('páginas de raça', () => {
   });
 
   it('todas as raças: endereço único, padrão citado e nada vazio', () => {
-    expect(TODAS.length).toBeGreaterThanOrEqual(84);
+    expect(TODAS.length).toBeGreaterThanOrEqual(113);
     expect(new Set(TODAS.map((r) => r.slug)).size).toBe(TODAS.length);
     for (const r of TODAS) {
       expect(r.descricao.length, r.slug).toBeLessThanOrEqual(160);
-      if (r.slug !== 'vira-lata') expect(r.padraoId, r.slug).toBeTruthy();
+      if (r.slug !== 'vira-lata') expect(Boolean(r.padraoId) || Boolean(r.fonte), r.slug).toBe(true);
+      expect(r.cuidados.length, r.slug).toBeGreaterThan(0);
       for (const [rotulo, valor] of r.medidas) expect(valor, `${r.slug} ${rotulo}`).toBeTruthy();
       for (const [, texto] of r.cuidados) expect(texto, r.slug).toBeTruthy();
     }

@@ -2,6 +2,7 @@
  * Páginas de raça. Regra: todo número vem do padrão oficial da raça (CBKC/FCI) e cada cuidado de saúde ou rotina
  * precisa constar em duas fontes veterinárias (`cuidadosFonte` e `pdsaFonte`). Onde a fonte não informa, a página não informa.
  */
+import { fifeUrl, GATOS } from './gatos';
 import { PADROES } from './padroes';
 
 export interface Raca {
@@ -12,6 +13,9 @@ export interface Raca {
   medidas: [rotulo: string, valor: string][];
   cuidados: [titulo: string, texto: string][];
   padraoId?: number;
+  /** Gatos: perfil oficial da raça na FIFe. */
+  fonte?: { nome: string; url: string };
+  especie?: 'gato';
   cuidadosFonte?: string;
   pdsaFonte?: string;
 }
@@ -156,6 +160,23 @@ const DO_PADRAO: Raca[] = PADROES.map(([id, slug, nome, medidas, pelo, temperame
   return { slug, nome, titulo: `${nome}: ${lista}`, descricao: `${lista.charAt(0).toUpperCase()}${lista.slice(1)} do ${nome}, segundo o padrão oficial da raça (${SO_CBKC.includes(id) ? 'CBKC' : 'CBKC/FCI'}).`, medidas: m, cuidados, padraoId: id };
 });
 
-export const TODAS: Raca[] = [...RACAS, ...DO_PADRAO].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const DE_GATOS: Raca[] = GATOS.map(([fife, slug, nome, aparencia, temperamento, historia, medidas]) => {
+  const cuidados: Raca['cuidados'] = [];
+  if (aparencia) cuidados.push(['Aparência', aparencia]);
+  if (temperamento) cuidados.push(['Temperamento', temperamento]);
+  if (historia) cuidados.push(['História', historia]);
+  const temas = [aparencia && 'aparência', temperamento && 'temperamento', historia && 'história'].filter(Boolean) as string[];
+  const lista = temas.length > 1 ? `${temas.slice(0, -1).join(', ')} e ${temas[temas.length - 1]}` : temas[0];
+  return {
+    slug, nome, especie: 'gato', fonte: { nome: 'perfil oficial da raça na FIFe', url: fifeUrl(fife) },
+    titulo: `${nome}: ${lista} do gato`,
+    descricao: `${lista.charAt(0).toUpperCase()}${lista.slice(1)} do gato ${nome}, segundo o perfil oficial da FIFe (Fédération Internationale Féline).`,
+    medidas: medidas ? medidas.split('|').map((x) => x.split('=') as [string, string]) : [], cuidados,
+  };
+});
 
+export const CAES: Raca[] = [...RACAS, ...DO_PADRAO].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+export const GATOS_RACAS: Raca[] = DE_GATOS.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+export const TODAS: Raca[] = [...CAES, ...GATOS_RACAS];
 export const getRaca = (slug: string) => TODAS.find((r) => r.slug === slug);

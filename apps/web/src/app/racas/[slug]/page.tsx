@@ -20,7 +20,7 @@ export default async function RacaPage({ params }: Props) {
   if (!raca) notFound();
   return (
     <main className="mx-auto max-w-xl px-4 py-6 text-slate-800">
-      <Link href="/racas" className="text-[13px] font-black uppercase tracking-wide text-blue-700">Raças</Link>
+      <Link href="/racas" className="text-[13px] font-black uppercase tracking-wide text-blue-700">{raca.especie === 'gato' ? 'Raças de gato' : 'Raças'}</Link>
       <h1 className="mt-1 text-3xl font-black leading-tight text-slate-950">{raca.titulo}</h1>
 
       {raca.medidas.length > 0 && (
@@ -35,7 +35,7 @@ export default async function RacaPage({ params }: Props) {
       )}
 
       <div className="mt-4 empty:hidden">
-        <WebInstallStrip placement={`raca-${raca.slug}`} campaign="racas" title="Cuida de um desses em casa?" body="Anote vacinas, ração e banho no PETMOL e receba os avisos." />
+        <WebInstallStrip placement={`raca-${raca.slug}`} campaign="racas" title={raca.especie === 'gato' ? 'Cuida de um gato assim em casa?' : 'Cuida de um desses em casa?'} body="Anote vacinas, ração e banho no PETMOL e receba os avisos." />
       </div>
 
       {raca.cuidados.map(([t, x]) => (
@@ -50,6 +50,7 @@ export default async function RacaPage({ params }: Props) {
       </Link>
 
       <p className="mt-8 text-[12px] leading-relaxed text-slate-500">
+        {raca.fonte && (<>Fonte: <a className="underline" href={raca.fonte.url}>{raca.fonte.nome}</a>, resumido em português. </>)}
         {raca.padraoId && (<>Fontes: <a className="underline" href={padraoUrl(raca.padraoId)}>padrão oficial da raça (CBKC)</a> {raca.cuidadosFonte ? 'para as medidas; ' : 'para as informações desta página. '}</>)}
         {raca.cuidadosFonte && (<><a className="underline" href={raca.cuidadosFonte}>petMD</a> e <a className="underline" href={raca.pdsaFonte}>PDSA</a> para os cuidados. </>)}
         Este texto não substitui o veterinário.
