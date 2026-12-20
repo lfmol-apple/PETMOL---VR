@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { WebInstallStrip } from '@/components/guides/WebInstallStrip';
 import { bagDuration, formatDays, parsePositiveNumber } from '@/features/guides/calculators';
 
 export function RationBagDuration() {
@@ -75,6 +76,16 @@ export function RationBagDuration() {
               Cerca de {result.weeks.toFixed(1).replace('.', ',')} semanas. Planeje a recompra antes
               desse prazo.
             </p>
+          </div>
+        )}
+        {result && (
+          <div className="mt-3 empty:hidden">
+            <WebInstallStrip
+              placement="calculadora-racao"
+              campaign="guias"
+              title="Quer ser avisado antes de acabar?"
+              body="No PETMOL você registra o pacote e recebe o aviso."
+            />
           </div>
         )}
       </div>
