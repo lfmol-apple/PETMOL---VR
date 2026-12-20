@@ -80,7 +80,18 @@ jobs:
           # because of exactly this.) Fix: diff against the SHA that's
           # CURRENTLY deployed (read straight off the VPS's `current`
           # symlink), never against just the new push's tip commit.
-          VPS_PORT="${VPS_PORT:-22}"
+          # Porta reserva: o runner do GitHub às vezes não alcança a 22 (tempo
+          # esgotado em todas as tentativas, 20/12/2026). O VPS também escuta na 2222.
+          PRINCIPAL="${VPS_PORT:-22}"
+          VPS_PORT="$PRINCIPAL"
+          for tentativa in 1 2 3; do
+            for porta in "$PRINCIPAL" 2222; do
+              if timeout 10 bash -c "</dev/tcp/$VPS_IP/$porta" 2>/dev/null; then
+                VPS_PORT="$porta"; echo "Porta SSH escolhida: $porta"; break 2
+              fi
+              echo "Porta $porta sem resposta (tentativa $tentativa)"
+            done
+          done
           mkdir -p ~/.ssh
           echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
@@ -158,7 +169,18 @@ jobs:
           VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
           SHA: ${{ steps.resolve_sha.outputs.sha }}
         run: |
-          VPS_PORT="${VPS_PORT:-22}"
+          # Porta reserva: o runner do GitHub às vezes não alcança a 22 (tempo
+          # esgotado em todas as tentativas, 20/12/2026). O VPS também escuta na 2222.
+          PRINCIPAL="${VPS_PORT:-22}"
+          VPS_PORT="$PRINCIPAL"
+          for tentativa in 1 2 3; do
+            for porta in "$PRINCIPAL" 2222; do
+              if timeout 10 bash -c "</dev/tcp/$VPS_IP/$porta" 2>/dev/null; then
+                VPS_PORT="$porta"; echo "Porta SSH escolhida: $porta"; break 2
+              fi
+              echo "Porta $porta sem resposta (tentativa $tentativa)"
+            done
+          done
           mkdir -p ~/.ssh
           echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
