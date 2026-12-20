@@ -626,6 +626,33 @@ export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, pe
     }
   };
 
+  // "Ainda tenho": sem compra ainda, só empurra o fim do ciclo em uma semana.
+  const handleStillHasFood = async () => {
+    if (repurchaseBusy) return;
+    setRepurchaseBusy(true);
+    try {
+      const target = new Date(`${localTodayISO()}T12:00:00`);
+      target.setDate(target.getDate() + 7);
+      const res = await fetch(`${API_BACKEND_BASE}/health/pets/${pet.pet_id}/feeding/plan/adjust`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...authH() },
+        credentials: 'include',
+        body: JSON.stringify({ action: 'set_end_date', days: 0, target_date: target.toISOString().slice(0, 10) }),
+      });
+      if (!res.ok) throw new Error('adjust failed');
+      trackV1Metric('food_still_has_food', { pet_id: pet.pet_id, source: 'due_card' });
+      await refreshFoodPlan();
+      dispatchFoodPlanUpdated();
+      showSuccessAndReturnToMain('Combinado, avisamos mais pra frente');
+    } catch {
+      setFeedback({ msg: 'Não deu pra registrar agora. Tente de novo.', tone: 'red' });
+    } finally {
+      setRepurchaseBusy(false);
+    }
+  };
+
+  const cycleDue = foodState.daysLeft !== null && foodState.daysLeft <= 3;
+
   const handleRepurchaseSwitched = () => {
     trackV1Metric('food_repurchase_switched', { pet_id: pet.pet_id });
     clearFoodRepurchase();
@@ -1286,26 +1313,27 @@ export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, pe
                         {viewSection === 'racao' && (
                         <>
                           {/* 0. Voltou da loja? Reinicia o controle em um toque */}
-                          {repurchasePending && foodBrand && (
+                          {(cycleDue || (repurchasePending && foodBrand)) && (
                             <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
                               <div>
                                 <p className="text-[16px] font-black text-gray-900 leading-tight">Comprou a ração {petDo(pet)} {pet.pet_name}?</p>
                                 <p className="text-[13px] text-gray-600 mt-0.5 leading-snug">
-                                  Se for a mesma ({foodBrand}), a gente reinicia o controle a partir de hoje.
+                                  Se for a mesma{foodBrand ? ` (${foodBrand})` : ''}, a gente reinicia o controle a partir de hoje.
                                 </p>
                               </div>
                               <button type="button" onClick={() => { void handleRepurchaseYes(); }} disabled={repurchaseBusy}
                                 className="w-full min-h-[48px] rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-[15px] font-black text-white active:scale-[0.98] transition-all disabled:opacity-60">
-                                {repurchaseBusy ? 'Registrando…' : 'Sim, reiniciar o controle'}
+                                {repurchaseBusy ? 'Registrando…' : 'Sim, comprei'}
                               </button>
                               <div className="grid grid-cols-2 gap-2">
                                 <button type="button" onClick={handleRepurchaseSwitched}
                                   className="min-h-[44px] rounded-2xl border border-gray-200 bg-white text-[13px] font-bold text-gray-700 active:scale-[0.98] transition-all">
                                   Mudei de ração
                                 </button>
-                                <button type="button" onClick={handleRepurchaseNotYet}
+                                <button type="button" disabled={repurchaseBusy}
+                                  onClick={() => { if (cycleDue) void handleStillHasFood(); else handleRepurchaseNotYet(); }}
                                   className="min-h-[44px] rounded-2xl border border-gray-200 bg-white text-[13px] font-bold text-gray-500 active:scale-[0.98] transition-all">
-                                  Ainda não
+                                  {cycleDue ? 'Ainda tenho' : 'Ainda não'}
                                 </button>
                               </div>
                             </div>
@@ -1326,7 +1354,7 @@ export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, pe
                                   </p>
                                   <div className="pb-1">
                                     <p className="text-[16px] font-bold text-gray-800">
-                                      {foodState.daysLeft <= 0 ? 'Ração acabou' : 'dias restantes'}
+                                      {foodState.daysLeft <= 0 ? 'Ração acabou' : foodState.daysLeft === 1 ? 'dia restante' : 'dias restantes'}
                                     </p>
                                     {estEnd && (
                                       <p className="text-[13px] text-gray-600">
