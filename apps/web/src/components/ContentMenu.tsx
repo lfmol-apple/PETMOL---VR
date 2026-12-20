@@ -25,7 +25,7 @@ const MENU_WIDTH = 264;
 
 /** Páginas públicas do site. Só web: nascem escondidas e não aparecem no app nativo. */
 const PAGINAS_DO_SITE = [
-  ['/racas', '🐶', 'Raças de cachorro', 'Altura, peso, pelo e temperamento'],
+  ['/racas', '🐶', 'Raças de cachorro e gato', 'Tamanho, pelo e temperamento'],
   ['/nomes-para-cachorro', '✏️', 'Nomes para cachorro', 'Gerador para compartilhar'],
   ['/guias/quanto-tempo-dura-saco-de-racao', '🥣', 'Quanto dura a ração', 'Calculadora'],
   ['/guias', '📚', 'Guias', 'Artigos sobre cuidados'],
