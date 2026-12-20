@@ -1,4 +1,4 @@
-import { RACAS } from '@/features/racas/data';
+import { TODAS } from '@/features/racas/data';
 import { SITE_URL } from '@/lib/siteUrl';
 import { MetadataRoute } from 'next';
 import { getAllGuides } from '@/features/guides';
@@ -29,7 +29,7 @@ function getInstitutionalUrls(): MetadataRoute.Sitemap {
   return [
     { url: `${SITE_URL}/nomes-para-cachorro`, lastModified: new Date('2026-12-20'), changeFrequency: 'monthly' as const, priority: 0.6 },
     { url: `${SITE_URL}/racas`, lastModified: new Date('2026-12-20'), changeFrequency: 'weekly' as const, priority: 0.7 },
-    ...RACAS.map((r) => ({ url: `${SITE_URL}/racas/${r.slug}`, lastModified: new Date('2026-12-20'), changeFrequency: 'monthly' as const, priority: 0.6 })),
+    ...TODAS.map((r) => ({ url: `${SITE_URL}/racas/${r.slug}`, lastModified: new Date('2026-12-20'), changeFrequency: 'monthly' as const, priority: 0.6 })),
     { url: `${SITE_URL}/sobre`, lastModified: new Date('2026-08-30'), changeFrequency: 'yearly' as const, priority: 0.4 },
     { url: `${SITE_URL}/politica-editorial`, lastModified: new Date('2026-08-30'), changeFrequency: 'yearly' as const, priority: 0.4 },
     { url: `${SITE_URL}/transparencia`, lastModified: new Date('2026-09-01'), changeFrequency: 'yearly' as const, priority: 0.4 },

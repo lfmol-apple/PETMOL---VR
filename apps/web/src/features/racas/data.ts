@@ -2,6 +2,8 @@
  * Páginas de raça. Regra: todo número vem do padrão oficial da raça (CBKC/FCI) e cada cuidado de saúde ou rotina
  * precisa constar em duas fontes veterinárias (`cuidadosFonte` e `pdsaFonte`). Onde a fonte não informa, a página não informa.
  */
+import { PADROES } from './padroes';
+
 export interface Raca {
   slug: string;
   nome: string;
@@ -140,4 +142,20 @@ export const RACAS: Raca[] = [
   },
 ];
 
-export const getRaca = (slug: string) => RACAS.find((r) => r.slug === slug);
+/** Padrões que a CBKC publica e a FCI não reconhece: American Bully, Pit Bull e Buldogue Americano. */
+const SO_CBKC = [3, 4, 14];
+
+/** As demais raças: só o que está no padrão oficial. */
+const DO_PADRAO: Raca[] = PADROES.map(([id, slug, nome, medidas, pelo, temperamento]) => {
+  const m = medidas ? medidas.split('|').map((x) => x.split('=') as [string, string]) : [];
+  const temas = [m.some(([r]) => r.startsWith('Altura')) && 'altura', m.some(([r]) => r.startsWith('Peso')) && 'peso', 'pelo', temperamento && 'temperamento'].filter(Boolean) as string[];
+  const lista = temas.length > 1 ? `${temas.slice(0, -1).join(', ')} e ${temas[temas.length - 1]}` : temas[0];
+  const cuidados: Raca['cuidados'] = [];
+  if (temperamento) cuidados.push(['Temperamento, segundo o padrão', `“${temperamento}”`]);
+  cuidados.push(['Pelagem', pelo]);
+  return { slug, nome, titulo: `${nome}: ${lista}`, descricao: `${lista.charAt(0).toUpperCase()}${lista.slice(1)} do ${nome}, segundo o padrão oficial da raça (${SO_CBKC.includes(id) ? 'CBKC' : 'CBKC/FCI'}).`, medidas: m, cuidados, padraoId: id };
+});
+
+export const TODAS: Raca[] = [...RACAS, ...DO_PADRAO].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+export const getRaca = (slug: string) => TODAS.find((r) => r.slug === slug);
