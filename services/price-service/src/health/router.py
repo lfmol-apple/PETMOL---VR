@@ -1243,6 +1243,11 @@ async def restock_feeding_plan(
         db, plan, ended_on=refill_date, reason="restock",
         purchase_channel=body.purchase_channel,
     )
+    # Modo simples: a próxima compra anda o mesmo intervalo do ciclo anterior. Precisa ser lido
+    # ANTES de trocar a data da última compra.
+    manual_interval = None
+    if plan.no_consumption_control and plan.next_purchase_date and plan.last_refill_date:
+        manual_interval = (plan.next_purchase_date - plan.last_refill_date).days
     plan.last_refill_date = refill_date
     _mark_repurchase_resolved(db, pet_id)
 
@@ -1255,6 +1260,14 @@ async def restock_feeding_plan(
         no_consumption_control=plan.no_consumption_control,
         duration_days=plan.duration_days,
     )
+
+    if plan.no_consumption_control:
+        if estimated_end:
+            plan.next_purchase_date = estimated_end
+        elif manual_interval and manual_interval > 0:
+            plan.next_purchase_date = refill_date + timedelta(days=manual_interval)
+            estimated_end = plan.next_purchase_date
+            next_reminder = estimated_end - timedelta(days=plan.safety_buffer_days or 3)
 
     plan.estimated_end_date = estimated_end
     plan.next_reminder_date = next_reminder
@@ -1481,6 +1494,8 @@ async def adjust_feeding_cycle(
                 detail="target_date inválido. Use YYYY-MM-DD",
             )
         plan.estimated_end_date = target
+        if plan.no_consumption_control:
+            plan.next_purchase_date = target
         plan.next_reminder_date = target - timedelta(days=plan.safety_buffer_days or 3)
         # Recalculate daily consumption so future cycles learn the real rate
         start = plan.last_refill_date
