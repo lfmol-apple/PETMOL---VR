@@ -524,6 +524,13 @@ def start_push_scheduler():
         except Exception as exc:
             push_logger.warning("[PETMOL] vaccine-sync não agendado: %s", exc)
         try:
+            # Só age com FOOD_REMINDER_SYNC_ENABLED=true (conferido dentro do job).
+            from .notifications.food_sync import reconcile_food_reminders
+            scheduler.add_job(reconcile_food_reminders, "interval", minutes=30,
+                              id="reconcile_food_reminders", max_instances=1, coalesce=True)
+        except Exception as exc:
+            push_logger.warning("[PETMOL] food-sync não agendado: %s", exc)
+        try:
             # Boletim diário completo (substitui o relatório só de
             # downloads/acessos das 9h): dia anterior fechado, 8h de Brasília.
             from .analytics.daily_brief_email import send_daily_brief
