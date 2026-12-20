@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { House, LogOut } from 'lucide-react';
@@ -10,7 +11,7 @@ import { isNativeAppClient } from '@/lib/nativeApp';
  * Menu de barras (☰) do Header para a área de conteúdo do PETMOL.
  *
  *   🏠 Início           → homeHref         (quando logado — 2ª forma de voltar à Home)
- *   🐾 Guias           → /guias           (conteúdo PETMOL em português)
+ *   Páginas do site    → PAGINAS_DO_SITE  (SÓ WEB; no app nativo fica só "Guias")
  *   📖 Recommendations → /recommendations (pet picks in English) — SÓ WEB
  *   ⏏ Sair             → onLogout         (quando logado — saiu do header principal)
  *
@@ -20,19 +21,33 @@ import { isNativeAppClient } from '@/lib/nativeApp';
  *
  * Discreto, sem dependência nova. Fecha ao escolher, ao clicar fora e no Esc.
  */
-const MENU_WIDTH = 248;
+const MENU_WIDTH = 264;
+
+/** Páginas públicas do site. Só web: nascem escondidas e não aparecem no app nativo. */
+const PAGINAS_DO_SITE = [
+  ['/racas', '🐶', 'Raças de cachorro', 'Altura, peso, pelo e temperamento'],
+  ['/nomes-para-cachorro', '✏️', 'Nomes para cachorro', 'Gerador para compartilhar'],
+  ['/guias/quanto-tempo-dura-saco-de-racao', '🥣', 'Quanto dura a ração', 'Calculadora'],
+  ['/guias', '📚', 'Guias', 'Artigos sobre cuidados'],
+  ['/reportar-pet-perdido', '🔎', 'Perdi meu pet', 'Criar o alerta'],
+  ['/achei-um-pet', '🐾', 'Achei um pet', 'O que fazer agora'],
+  ['/sobre', 'ℹ️', 'Sobre o PETMOL', 'Quem somos'],
+] as const;
 
 export function ContentMenu({ homeHref, onLogout }: { homeHref?: string; onLogout?: () => void }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [showEnglishArea, setShowEnglishArea] = useState(true);
+  const [isWeb, setIsWeb] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
   useEffect(() => {
     // App nativo: "Recommendations" (Amazon US) não entra no menu.
     setShowEnglishArea(!isNativeAppClient());
+    setIsWeb(!isNativeAppClient());
   }, []);
 
   useEffect(() => {
@@ -47,7 +62,8 @@ export function ContentMenu({ homeHref, onLogout }: { homeHref?: string; onLogou
     };
     place();
     const onPointerDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      const alvo = e.target as Node;
+      if (!rootRef.current?.contains(alvo) && !menuRef.current?.contains(alvo)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -86,13 +102,15 @@ export function ContentMenu({ homeHref, onLogout }: { homeHref?: string; onLogou
         </svg>
       </button>
 
-      {open && pos && (
+      {/* No <body>: o cabeçalho mobile tem transform, que deslocava o menu (fixed) para fora da tela. */}
+      {open && pos && createPortal(
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
           aria-label="Conteúdo"
           style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
-          className="fixed z-50 max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,0.22)]"
+          className="fixed z-[60] max-h-[calc(100dvh-5rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,0.22)]"
         >
           {homeHref && (
             <Link
@@ -109,19 +127,38 @@ export function ContentMenu({ homeHref, onLogout }: { homeHref?: string; onLogou
             </Link>
           )}
 
-          <Link
-            href="/guias"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className={`flex flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-blue-50 ${
-              homeHref ? 'border-t border-slate-100' : ''
-            } ${pathname.startsWith('/guias') ? 'bg-blue-50' : ''}`}
-          >
-            <span className="text-[14px] font-black text-slate-900">
-              <span aria-hidden className="mr-1.5">🐾</span>Guias
-            </span>
-            <span className="text-[12px] text-slate-500">Conteúdo PETMOL em português</span>
-          </Link>
+          {isWeb ? (
+            PAGINAS_DO_SITE.map(([href, icone, titulo, texto], i) => (
+              <Link
+                key={href}
+                href={href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={`flex flex-col gap-0.5 px-4 py-2.5 transition-colors hover:bg-blue-50 ${
+                  homeHref || i > 0 ? 'border-t border-slate-100' : ''
+                } ${pathname === href ? 'bg-blue-50' : ''}`}
+              >
+                <span className="text-[14px] font-black text-slate-900">
+                  <span aria-hidden className="mr-1.5">{icone}</span>{titulo}
+                </span>
+                <span className="text-[12px] text-slate-500">{texto}</span>
+              </Link>
+            ))
+          ) : (
+            <Link
+              href="/guias"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className={`flex flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-blue-50 ${
+                homeHref ? 'border-t border-slate-100' : ''
+              } ${pathname.startsWith('/guias') ? 'bg-blue-50' : ''}`}
+            >
+              <span className="text-[14px] font-black text-slate-900">
+                <span aria-hidden className="mr-1.5">🐾</span>Guias
+              </span>
+              <span className="text-[12px] text-slate-500">Conteúdo PETMOL em português</span>
+            </Link>
+          )}
 
           {showEnglishArea && (
             <Link
@@ -153,7 +190,8 @@ export function ContentMenu({ homeHref, onLogout }: { homeHref?: string; onLogou
               <span className="text-[14px] font-black text-slate-700">Sair</span>
             </button>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

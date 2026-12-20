@@ -19,13 +19,22 @@ describe('ContentMenu (menu de barras do Header)', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('web: abre com Guias e Recommendations; fecha ao escolher', () => {
+  it('web: abre com as páginas do site e Recommendations; fecha ao escolher', () => {
     render(<ContentMenu />);
     fireEvent.click(screen.getByRole('button', { name: 'Menu de conteúdo' }));
     const menu = screen.getByRole('menu');
     expect(menu).toBeTruthy();
     const items = screen.getAllByRole('menuitem');
-    expect(items.map((i) => i.getAttribute('href'))).toEqual(['/guias', '/recommendations']);
+    expect(items.map((i) => i.getAttribute('href'))).toEqual([
+      '/racas',
+      '/nomes-para-cachorro',
+      '/guias/quanto-tempo-dura-saco-de-racao',
+      '/guias',
+      '/reportar-pet-perdido',
+      '/achei-um-pet',
+      '/sobre',
+      '/recommendations',
+    ]);
     fireEvent.click(items[0]!);
     expect(screen.queryByRole('menu')).toBeNull();
   });
