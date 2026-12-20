@@ -17,6 +17,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { DownloadButton, DownloadCta } from '@/components/landing/DownloadButton';
 import { LandingGate } from '@/components/landing/LandingGate';
+import { ContentMenu } from '@/components/ContentMenu';
 import { AmazonFooterLink } from '@/components/landing/AmazonFooterLink';
 import { SocialLinks } from '@/components/landing/SocialLinks';
 import { SiteJsonLd } from '@/components/SiteJsonLd';
@@ -85,9 +86,13 @@ export default function LandingPage() {
         <span className="flex items-center text-[32px] font-black leading-none tracking-tight text-[#0056D2]" aria-label="Petmol">
           Petmol<span className="ml-1.5 text-[28px]" aria-hidden="true">🐾</span>
         </span>
-        <Link href="/login" className="px-2 py-1.5 text-[13px] font-bold text-[#0056D2]/80 active:opacity-60">
-          Já tenho conta
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <Link href="/login" className="px-2 py-1.5 text-[13px] font-bold text-[#0056D2]/80 active:opacity-60">
+            Já tenho conta
+          </Link>
+          {/* Menu ☰ com as páginas do site (raças, nomes, calculadora, guias…). Só web: no app nativo a home pública nem aparece. */}
+          <ContentMenu />
+        </div>
       </header>
 
       {/* Hero — 1ª dobra: marca, benefício, os 4 principais reconhecíveis, CTA e as duas lojas */}
