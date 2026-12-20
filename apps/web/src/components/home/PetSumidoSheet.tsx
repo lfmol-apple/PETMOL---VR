@@ -164,6 +164,10 @@ export function PetSumidoSheet({
   // Trava: um toque duplo / re-render não pode disparar o alerta 2x.
   const submitInFlightRef = useRef(false);
   const [alertSent, setAlertSent] = useState(false);
+  // Página pública DESTE pet (vem do servidor ao criar/editar). É o link que vai no compartilhamento:
+  // quem recebe vê o pet e o convite do app. Enquanto não chega, segue o link genérico.
+  const [publicPath, setPublicPath] = useState<string | null>(null);
+  const shareLink = publicPath ? `https://www.petmol.com.br${publicPath}` : 'petmol.com.br/achei-um-pet';
   const [alertBlocked, setAlertBlocked] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [liveRadius, setLiveRadius] = useState(() => calcAutoRadius(initialMissingDate ?? todayISO(), initialMissingTime ?? nowTime(), pet.species || 'dog'));
@@ -341,6 +345,13 @@ export function PetSumidoSheet({
     // A foto já foi moderada ANTES de chegar aqui (generateCard) — recebe a URL pronta.
     setPhotoModerationNotice(pendingNotice);
     const resolvedPhotoUrl = photoUrl;
+    const rememberPublicPath = async (res: Response) => {
+      try {
+        const data = await res.json() as { public_url?: string | null; public_slug?: string | null };
+        const path = data.public_url || (data.public_slug ? `/pet-perdido/${data.public_slug}` : null);
+        if (path?.startsWith('/pet-perdido/')) setPublicPath(path);
+      } catch { /* sem o endereço, o compartilhamento usa o link genérico */ }
+    };
 
     try {
       if (isEditMode && editAlertId) {
@@ -356,7 +367,7 @@ export function PetSumidoSheet({
             radius_km: liveRadius.km,
           }),
         });
-        if (patchRes.ok) { setAlertSent(true); onAlertSaved?.(); }
+        if (patchRes.ok) { void rememberPublicPath(patchRes); setAlertSent(true); onAlertSaved?.(); }
       } else {
         const checkRes = await fetch('/api/missing-pets', {
           method: 'POST',
@@ -384,7 +395,7 @@ export function PetSumidoSheet({
           submitInFlightRef.current = false; // deixa o dono corrigir e tentar de novo
           return;
         }
-        if (checkRes.ok) { setAlertSent(true); onAlertSaved?.(); }
+        if (checkRes.ok) { void rememberPublicPath(checkRes); setAlertSent(true); onAlertSaved?.(); }
       }
     } catch {
       // Falha de rede: libera a trava para permitir nova tentativa manual.
@@ -606,7 +617,7 @@ export function PetSumidoSheet({
       try {
         await navigator.share({
           title: `${pet.pet_name} está desaparecido!`,
-          text: `🚨 Ajude a encontrar ${pet.pet_name}! Contato: ${contact}. Acesse: petmol.com.br/achei-um-pet`,
+          text: `🚨 Ajude a encontrar ${pet.pet_name}! Contato: ${contact}. Acesse: ${shareLink}`,
           files: [file],
         });
         setShareSuccess(true);
@@ -629,7 +640,7 @@ export function PetSumidoSheet({
     a.href = url; a.download = fileName; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setShareSuccess(true);
-  }, [cardDataUrl, pet, contact]);
+  }, [cardDataUrl, pet, contact, shareLink]);
 
   const hasPhoto = Boolean(photoPreview) && !photoLoadFailed;
   const hasContact = isValidBRPhone(contact);
@@ -976,7 +987,7 @@ export function PetSumidoSheet({
                   <button
                     type="button"
                     onClick={() => {
-                      const txt = encodeURIComponent(`🚨 ${pet.pet_name} está desaparecido!\n📍 ${lastSeenLocation || 'Local a confirmar'}\n📱 Contato: ${contact}\n🔗 petmol.com.br/achei-um-pet`);
+                      const txt = encodeURIComponent(`🚨 ${pet.pet_name} está desaparecido!\n📍 ${lastSeenLocation || 'Local a confirmar'}\n📱 Contato: ${contact}\n🔗 ${shareLink}`);
                       window.open(`https://wa.me/?text=${txt}`, '_blank', 'noopener,noreferrer');
                     }}
                     className="flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-[14px] bg-[#25D366]/10 text-[#25D366] border border-[#25D366]/25 active:scale-[0.98] transition-all"
@@ -988,7 +999,7 @@ export function PetSumidoSheet({
                     type="button"
                     onClick={() => {
                       const txt = encodeURIComponent(`🚨 ${pet.pet_name} está desaparecido! Contato: ${contact}`);
-                      const url = encodeURIComponent('https://petmol.com.br/achei-um-pet');
+                      const url = encodeURIComponent(publicPath ? shareLink : 'https://petmol.com.br/achei-um-pet');
                       window.open(`https://t.me/share/url?url=${url}&text=${txt}`, '_blank', 'noopener,noreferrer');
                     }}
                     className="flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-[14px] bg-[#2AABEE]/10 text-[#2AABEE] border border-[#2AABEE]/25 active:scale-[0.98] transition-all"

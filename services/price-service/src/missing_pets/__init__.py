@@ -2402,7 +2402,7 @@ def update_missing_pet(
     db.refresh(mp)
 
     threading.Thread(target=_broadcast_missing_pet_async, args=(mp.id,), daemon=True).start()
-    return {"status": "updated"}
+    return {"status": "updated", "public_url": f"/pet-perdido/{mp.public_slug}" if mp.public_slug else None}
 
 
 @router.post("/upload-photo")
