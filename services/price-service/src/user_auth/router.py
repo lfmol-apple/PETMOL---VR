@@ -27,7 +27,7 @@ from .schemas import (
     UserCreate,
     UserOut,
 )
-from .security import create_access_token, decode_token, hash_password, verify_password
+from .security import create_access_token, decode_token, hash_password, renewed_token, verify_password
 from .social_auth import SocialClaims, verify_apple_id_token, verify_google_id_token
 
 
@@ -66,6 +66,14 @@ PASSWORD_RESET_TTL_MINUTES = 30
 EMAIL_VERIFY_TTL_MINUTES = 60 * 24  # 24 horas
 
 
+SESSION_HEADER = "X-Session-Token"
+
+
+def session_cookie_max_age() -> int:
+    # Os navegadores limitam cookie a 400 dias; é renovado a cada abertura do app.
+    return min(settings.session_expire_minutes * 60, 400 * 86400)
+
+
 def _cookie_settings():
     # Em dev (localhost), lax funciona sem https
     # Em prod com HTTPS, usar Lax (same-origin já funciona)
@@ -75,7 +83,7 @@ def _cookie_settings():
         "httponly": True,
         "secure": is_prod,
         "samesite": "lax",  # Lax funciona quando frontend e backend estão no mesmo domínio
-        "max_age": settings.jwt_access_token_expire_minutes * 60,
+        "max_age": session_cookie_max_age(),
         "path": "/",
         "domain": None,  # Deixar None para usar o domínio atual automaticamente
     }
@@ -449,6 +457,7 @@ def confirm_email_verification(
 
 @router.get("/me", response_model=UserOut)
 def me(
+    response: Response,
     authorization: Optional[str] = Header(default=None),
     token: Optional[str] = Cookie(default=None, alias=COOKIE_NAME),
     db: Session = Depends(get_db),
@@ -470,7 +479,11 @@ def me(
     user = db.query(User).filter(User.id == token_data.user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
-    
+
+    fresh = renewed_token(auth_token)
+    if fresh:
+        response.headers[SESSION_HEADER] = fresh
+        response.set_cookie(COOKIE_NAME, fresh, **_cookie_settings())
     return user
 
 

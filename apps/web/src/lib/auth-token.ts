@@ -13,6 +13,7 @@
  */
 
 const TOKEN_KEY = 'petmol_token';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 400; // máximo aceito pelos navegadores; regravado a cada abertura
 
 // Fonte primária: memória do módulo JS (persiste enquanto o tab estiver aberto)
 let _memoryToken: string | null = null;
@@ -80,8 +81,7 @@ export function getToken(): string | null {
 function _ensureCookie(token: string): void {
   try {
     if (document.cookie.includes('petmol_auth=')) return;
-    const maxAge = 60 * 60 * 24 * 30;
-    document.cookie = `petmol_auth=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    document.cookie = `petmol_auth=${token}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
   } catch { /* ignore */ }
 }
 
@@ -93,8 +93,7 @@ export function setToken(token: string): void {
   _safeSet(localStorage, TOKEN_KEY, token);
   // Cookie legível pelo middleware Next.js (não HttpOnly para poder ser setado via JS)
   try {
-    const maxAge = 60 * 60 * 24 * 30; // 30 dias
-    document.cookie = `petmol_auth=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    document.cookie = `petmol_auth=${token}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
   } catch { /* ignore */ }
 }
 

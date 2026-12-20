@@ -96,7 +96,7 @@ def verify_login_otp(
         "httponly": True,
         "secure": is_prod,
         "samesite": "lax",
-        "max_age": settings.jwt_access_token_expire_minutes * 60,
+        "max_age": min(settings.session_expire_minutes * 60, 400 * 86400),
         "path": "/",
         "domain": None,
     }

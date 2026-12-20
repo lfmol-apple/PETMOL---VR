@@ -38,9 +38,24 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def create_access_token(user_id: str, expires_delta: Optional[timedelta] = None) -> str:
-    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.jwt_access_token_expire_minutes))
-    to_encode = {"sub": user_id, "exp": expire}
+    now = datetime.now(timezone.utc)
+    expire = now + (expires_delta or timedelta(minutes=settings.session_expire_minutes))
+    to_encode = {"sub": user_id, "exp": expire, "iat": now}
     return jwt.encode(to_encode, settings.jwt_secret, algorithm=ALGORITHM)
+
+
+def renewed_token(token: str) -> Optional[str]:
+    """Sessão válida com mais de 1 dia (ou dos formatos antigos, sem data de emissão) ganha outra.
+    Vencida ou inválida não é renovada."""
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM])
+    except JWTError:
+        return None
+    user_id = payload.get("sub")
+    issued = payload.get("iat")
+    if not user_id or (issued and datetime.now(timezone.utc).timestamp() - issued < 86400):
+        return None
+    return create_access_token(user_id=user_id)
 
 
 def decode_token(token: str) -> Optional[TokenData]:

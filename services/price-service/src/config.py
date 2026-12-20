@@ -125,7 +125,10 @@ class Settings(BaseSettings):
 
     # Auth / JWT
     jwt_secret: str = "change-me"
-    jwt_access_token_expire_minutes: int = 60 * 24 * 7
+    jwt_access_token_expire_minutes: int = 60 * 24 * 7  # sem uso: a sessão vale session_expire_minutes
+    # Ninguém é desconectado sozinho (só em "Sair"). Nome novo de propósito: o api.env da produção ainda
+    # define a variável antiga com 7 dias.
+    session_expire_minutes: int = 60 * 24 * 3650
 
 
     # Admin bootstrap (used to promote first admin safely)
