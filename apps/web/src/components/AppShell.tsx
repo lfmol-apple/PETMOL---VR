@@ -1,5 +1,7 @@
 'use client';
 
+import { TopStoreBadges } from '@/components/TopStoreBadges';
+
 import { usePathname } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -18,6 +20,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="h-dvh flex flex-col bg-gradient-to-b from-slate-50 to-white overflow-hidden">
       <Header />
+      <TopStoreBadges />
       {/* overflow-x-hidden explícito é obrigatório aqui — overflow-y-auto
           sozinho faz o overflow-x computar pra "auto" também (regra do CSS
           Overflow spec: um eixo non-visible força o outro a sair de
