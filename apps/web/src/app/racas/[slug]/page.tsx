@@ -51,7 +51,7 @@ export default async function RacaPage({ params }: Props) {
 
       <p className="mt-8 text-[12px] leading-relaxed text-slate-500">
         {raca.padraoId && (<>Fontes: <a className="underline" href={padraoUrl(raca.padraoId)}>padrão da raça (CBKC/FCI)</a> para as medidas; </>)}
-        {raca.cuidadosFonte && (<><a className="underline" href={raca.cuidadosFonte}>petMD</a> para os cuidados. </>)}
+        {raca.cuidadosFonte && (<><a className="underline" href={raca.cuidadosFonte}>petMD</a> e <a className="underline" href={raca.pdsaFonte}>PDSA</a> para os cuidados. </>)}
         Este texto não substitui o veterinário.
       </p>
     </main>

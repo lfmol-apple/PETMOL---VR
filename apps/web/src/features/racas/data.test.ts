@@ -10,6 +10,7 @@ describe('páginas de raça', () => {
     for (const r of RACAS.filter((x) => x.slug !== 'vira-lata')) {
       expect(r.padraoId, r.slug).toBeTruthy();
       expect(r.cuidadosFonte, r.slug).toContain('petmd.com/dog/breeds/');
+      expect(r.pdsaFonte, r.slug).toContain('pdsa.org.uk/');
     }
   });
 });
