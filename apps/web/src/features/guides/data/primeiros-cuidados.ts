@@ -136,9 +136,9 @@ export const primeirosCuidadosGuides: Guide[] = [
   {
     slug: 'gato-fugiu-de-casa-volta-sozinho-o-que-fazer',
     title: 'Gato fugiu de casa: volta sozinho? O que fazer',
-    seoTitle: 'Gato fugiu de casa: ele volta sozinho? Onde procurar',
+    seoTitle: 'Meu gato sumiu: ele volta sozinho? O que fazer',
     seoDescription:
-      'Veja onde um estudo com mais de mil gatos desaparecidos indica que eles costumam ser encontrados e como organizar a busca.',
+      'Meu gato sumiu: veja onde um estudo com mais de mil gatos desaparecidos indica que eles costumam ser encontrados e como organizar a busca.',
     category: 'primeiros-cuidados',
     description:
       'O que um estudo com mais de mil gatos desaparecidos mostra sobre onde eles costumam ser encontrados e como organizar a busca nos primeiros dias.',
@@ -237,6 +237,21 @@ export const primeirosCuidadosGuides: Guide[] = [
         answer:
           'O estudo indica que gatos que nunca saem tendem a percorrer distâncias menores do que gatos que circulam livremente, o que reforça começar pelo entorno bem próximo de casa.',
       },
+      {
+        question: 'Meu gato sumiu, o que fazer agora?',
+        answer:
+          'Comece por perto e sem demora: procure dentro de casa e no entorno imediato (armários, garagem, quintal, áreas cobertas), peça a vizinhos e porteiros que olhem garagens e depósitos e chame com os sons que ele conhece. Depois, divulgue com foto nítida e a região onde ele foi visto pela última vez. Os passos estão detalhados acima.',
+      },
+      {
+        question: 'Quantos dias um gato pode ficar fora de casa?',
+        answer:
+          'Não existe um número seguro. No estudo citado, cerca de um terço dos gatos foi recuperado vivo em até 7 dias e poucos foram encontrados vivos depois de 90 dias. Por isso, não vale esperar para ver se ele volta: procure por perto desde as primeiras horas.',
+      },
+      {
+        question: 'Gato que nunca saiu de casa sabe voltar?',
+        answer:
+          'O estudo não mediu se o gato sabe voltar. Ele indica que gatos que nunca saem tendem a ser encontrados mais perto do ponto de onde saíram, e que gatos muito curiosos foram achados dentro da casa de outras pessoas. Comece pelo entorno bem próximo e peça aos vizinhos que olhem as áreas fechadas.',
+      },
     ],
     sources: [
       {
@@ -247,7 +262,7 @@ export const primeirosCuidadosGuides: Guide[] = [
     ],
     relatedSlugs: ['pet-perdido-o-que-fazer-nas-primeiras-horas', 'como-transportar-gato-com-seguranca', 'checklist-adotou-cachorro'],
     vetContext: true,
-    searchTerms: ['gato fugiu', 'gato desaparecido', 'gato perdido', 'gato sumiu', 'volta sozinho', 'procurar gato'],
+    searchTerms: ['gato fugiu', 'gato desaparecido', 'gato perdido', 'gato sumiu', 'meu gato sumiu', 'gato desapareceu', 'volta sozinho', 'procurar gato'],
   },
   {
     slug: 'achei-um-cachorro-o-que-fazer',
