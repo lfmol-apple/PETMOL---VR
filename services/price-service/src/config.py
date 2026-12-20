@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     # Aviso de vacina criado pelo SERVIDOR quando o app não criou (registro rápido e leitura da
     # carteirinha). Desligado por padrão: ligar só depois de conferir a contagem (vaccine_sync.plan).
     vaccine_reminder_sync_enabled: bool = False
+    # Aviso de ração criado/remarcado pelo SERVIDOR a partir do controle registrado (food_sync).
+    # Desligado por padrão: ligar só depois de conferir a contagem (food_sync.plan).
+    food_reminder_sync_enabled: bool = False
     # Registro agregado de demanda de busca (search_demand.py). DESLIGADO por padrão: ligar = env SEARCH_DEMAND_ENABLED=true + restart.
     # Nunca guarda tutor, IP, sessão, aparelho nem texto bruto; só contagem por dia + termo filtrado/GTIN. Desligada, nada é gravado.
     search_demand_enabled: bool = False
