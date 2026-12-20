@@ -7,6 +7,8 @@
  * Só GET. PATCH/DELETE /auth/me continuam chamando fetch direto. `invalidateMe()`
  * deve ser chamado depois de qualquer PATCH pra próxima leitura ver o dado novo.
  */
+import { getToken, setToken } from './auth-token';
+
 const TTL_MS = 4000;
 
 let cached: { key: string; at: number; promise: Promise<Response> } | null = null;
@@ -25,6 +27,12 @@ export function fetchMe(apiBase: string, token: string | null, timeoutMs = 15000
     credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal: AbortSignal.timeout(timeoutMs),
+  }).then((r) => {
+    // Renovação da sessão. Só grava se o token guardado ainda é o desta chamada: quem tocou em
+    // "Sair" (ou trocou de conta) no meio do caminho não pode ser logado de novo.
+    const fresh = r.headers?.get('X-Session-Token');
+    if (fresh && token && getToken() === token) setToken(fresh);
+    return r;
   });
   cached = { key, at: now, promise };
   // falha de rede não fica em cache

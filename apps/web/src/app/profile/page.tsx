@@ -1230,8 +1230,12 @@ export default function ProfilePage() {
               <div className="flex flex-col items-center gap-3">
 <button
                   onClick={() => {
+                    // Apaga também o cookie de sessão do servidor (keepalive: não se perde na troca de tela).
+                    void fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
+                    invalidateMe();
                     clearToken();
                     localStorage.clear();
+                    sessionStorage.clear();
                     router.push('/login');
                   }}
                   className="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] hover:text-rose-500 transition-colors py-2"
