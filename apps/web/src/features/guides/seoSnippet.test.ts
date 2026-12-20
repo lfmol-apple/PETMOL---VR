@@ -9,7 +9,7 @@ describe('título e resumo exibidos na busca', () => {
   it('usa os textos de busca sem mudar o título visível na página', async () => {
     const m = await meta('quanto-tempo-dura-saco-de-racao');
     expect(m.title).toBe('Quanto tempo dura um saco de ração? Calcule agora | Guias PETMOL');
-    expect(m.description).toContain('dura 50 dias');
+    expect(m.description).toContain('quantos dias a ração dura');
     expect(getGuideBySlug('quanto-tempo-dura-saco-de-racao')?.title).toBe('Quanto tempo dura um saco de ração? Calculadora e tabela');
   });
   it('a guia do gato também ganha o texto de busca', async () => {
