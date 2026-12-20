@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { API_BASE_URL } from '@/lib/api';
 import { resolvePetPhotoUrl } from '@/lib/petPhoto';
+import { WebInstallStrip } from '@/components/guides/WebInstallStrip';
 
 type PublicMissingPet = {
   id: string;
@@ -63,6 +64,7 @@ export async function generateMetadata({ params }: PetPerdidoPageProps): Promise
     title: `${pet.pet_name} perdido${region} | PETMOL`,
     description: `Ajude a encontrar ${pet.pet_name}${region}. Alerta público de pet perdido no PETMOL.`,
     alternates: { canonical: `${SITE_URL}/pet-perdido/${slug}` },
+    itunes: { appId: '6809570555' },
     openGraph: {
       title: `${pet.pet_name} perdido${region}`,
       description: `Ajude a encontrar ${pet.pet_name}${region}.`,
@@ -84,8 +86,7 @@ export default async function PetPerdidoPage({ params }: PetPerdidoPageProps) {
   return (
     <main className="min-h-screen bg-[#F7FAFC] text-slate-950">
       <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-5 sm:py-8">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/" className="text-2xl font-black text-blue-700">Petmol</Link>
+        <div className="flex items-center justify-end">
           <Link href="/achei-um-pet" className="rounded-full bg-blue-600 px-4 py-2 text-sm font-black text-white">Tenho informações</Link>
         </div>
 
@@ -129,6 +130,15 @@ export default async function PetPerdidoPage({ params }: PetPerdidoPageProps) {
               Por privacidade, o contato e o endereço completo do reportante não aparecem nesta página pública.
             </p>
           </div>
+        </div>
+
+        <div className="empty:hidden">
+          <WebInstallStrip
+            placement="pet-perdido"
+            campaign="pet_perdido"
+            title="E se fosse o seu pet?"
+            body="No PETMOL, o alerta de Pet Sumido avisa tutores da região."
+          />
         </div>
       </section>
     </main>
