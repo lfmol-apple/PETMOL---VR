@@ -111,7 +111,7 @@ export default function LoginPage() {
             </p>
             <Link
               href={registerHref}
-              onClick={() => { markLoginSeen(); trackV1Metric('auth_choice_register', {}); }}
+              onClick={() => { trackV1Metric('auth_choice_register', {}); }}
               className="mt-8 block w-full bg-gradient-to-r from-[#0066ff] to-[#0056D2] text-white font-black py-4 rounded-2xl text-center transition-all active:scale-[0.98]"
             >
               Criar minha conta
