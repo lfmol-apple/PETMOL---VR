@@ -116,3 +116,28 @@ def test_catchup_marks_notified_even_when_push_fails(_isolate):
             .filter(MissingPetNotification.missing_pet_id == mp_id).all()
         }
     assert "sem_device" in notified_ids
+
+
+def test_catchup_alert_without_photo_still_reaches_neighbor(_isolate):
+    with SessionLocal() as db:
+        mp = _mp(db, lat=-19.90, lng=-43.90)
+        mp.photo_url = None
+        db.commit()
+    assert catch_up_missing_pet_alerts_for_user("vizinho", -19.905, -43.905) == 1
+
+
+def test_catchup_reaches_user_near_sighting_point_only(_isolate):
+    from datetime import datetime, timezone
+    from src.missing_pets import MissingPetMonitorPoint
+
+    with SessionLocal() as db:
+        mp = _mp(db, lat=-19.90, lng=-43.90, radius=3.0)
+        db.add(MissingPetMonitorPoint(
+            id=str(uuid.uuid4()), missing_pet_id=mp.id, lat=-19.80, lng=-43.90,  # ~11 km do original
+            current_radius_km=3.0, source="sighting", created_at=datetime.now(timezone.utc),
+        ))
+        db.commit()
+    # ~1 km do ponto de avistamento, ~10 km do original (fora do raio original)
+    assert catch_up_missing_pet_alerts_for_user("longe", -19.81, -43.90) == 1
+    # longe dos dois pontos
+    assert catch_up_missing_pet_alerts_for_user("muito-longe", -19.60, -43.90) == 0
