@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({ value: true }));
@@ -37,6 +37,20 @@ describe('/login — primeira abertura do app', () => {
   it('redirect para outra tela (link/deep link) não interpõe a escolha', async () => {
     openAt('?redirect=%2Fprofile');
     await waitFor(() => expect(screen.getByText('Bem-vindo de volta')).toBeTruthy());
+  });
+
+  it('tocar em "Criar minha conta" e desistir não marca o aparelho: a escolha volta na próxima abertura', async () => {
+    openAt('?redirect=%2Fhome');
+    await waitFor(() => expect(screen.getByText('Criar minha conta')).toBeTruthy());
+    fireEvent.click(screen.getByText('Criar minha conta'));
+    expect(window.localStorage.getItem('petmol_login_seen')).toBeNull();
+  });
+
+  it('tocar em "Já tenho conta" marca o aparelho: da próxima vez vai direto ao login', async () => {
+    openAt('?redirect=%2Fhome');
+    await waitFor(() => expect(screen.getByText('Já tenho conta')).toBeTruthy());
+    fireEvent.click(screen.getByText('Já tenho conta'));
+    expect(window.localStorage.getItem('petmol_login_seen')).toBe('1');
   });
 
   it('aparelho que já passou pela entrada: vai direto ao formulário de login', async () => {

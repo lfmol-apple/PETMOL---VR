@@ -262,6 +262,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const currentUser = tutor?.email || null;
   const isAuthenticated = !!tutor || !!token;
 
+  // Tela de escolha da entrada ("Criar minha conta" / "Já tenho conta"): só deixa de aparecer num aparelho
+  // quando alguém de fato entrou ou criou conta nele. Quem tocou em "Criar" e desistiu volta a vê-la.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try { window.localStorage.setItem('petmol_login_seen', '1'); } catch { /* noop */ }
+  }, [isAuthenticated]);
+
   return (
     <AuthContext.Provider
       value={{
