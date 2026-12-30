@@ -1,7 +1,7 @@
 'use client';
 
 import { getToken } from '@/lib/auth-token';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { API_BACKEND_BASE } from '@/lib/api';
 import { trackV1Metric } from '@/lib/v1Metrics';
 import { ReminderPicker } from '@/components/ReminderPicker';
@@ -94,6 +94,122 @@ export interface FoodControlTabProps {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Ação secundária do cadastro rápido: botão de verdade (contorno + área de toque de 40px), não link solto. */
+const QUICK_ACTION_BTN =
+  'inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#0056D2]/30 bg-[#0056D2]/[0.06] px-4 text-[13px] font-bold text-[#0056D2] transition-all active:scale-[0.98] hover:bg-[#0056D2]/10';
+
+type QuickUnit = 'dias' | 'semanas' | 'meses';
+
+/** Dias entre duas datas ISO (fim - início), contando só o calendário local. */
+/** "Contando a partir de hoje" / "…de 20/12/2026" — a data de início do pacote, em frase. */
+function startLabel(startISO: string | undefined): ReactNode {
+  const iso = startISO || localTodayISO();
+  return iso === localTodayISO()
+    ? <>Contando a partir de <strong className="text-slate-700">hoje</strong></>
+    : <>Contando a partir de <strong className="text-slate-700">{iso.split('-').reverse().join('/')}</strong></>;
+}
+
+function isoDiffDays(fromISO: string, toISO: string): number {
+  const [fy, fm, fd] = fromISO.split('-').map(Number);
+  const [ty, tm, td] = toISO.split('-').map(Number);
+  return Math.round((new Date(ty, tm - 1, td).getTime() - new Date(fy, fm - 1, fd).getTime()) / 86400000);
+}
+
+/** Quantidade + unidade -> dias. "Meses" respeita o calendário (1 mês a partir de hoje = mesmo dia do mês seguinte). */
+function quickAmountToDays(amount: number, unit: QuickUnit, startISO: string): number {
+  if (unit === 'dias') return amount;
+  if (unit === 'semanas') return amount * 7;
+  const [y, m, d] = startISO.split('-').map(Number);
+  return isoDiffDays(startISO, dateToLocalISO(new Date(y, m - 1 + amount, d)));
+}
+
+/**
+ * Cadastro rápido: o tutor diz quanto tempo o pacote dura (dias/semanas/meses) OU escolhe no calendário o dia
+ * em que acha que acaba. Nada vem pré-preenchido — vazio = sem prazo (salva a ração sem data e sem aviso).
+ */
+function QuickDurationPicker({ startDate, durationDays, onChange }: {
+  startDate: string;
+  durationDays: string;
+  onChange: (days: string) => void;
+}) {
+  const [unit, setUnit] = useState<QuickUnit>('meses');
+  const [amount, setAmount] = useState('');
+  const [byDate, setByDate] = useState(false);
+  const days = Number.parseInt(durationDays, 10);
+  const endISO = Number.isFinite(days) && days > 0 ? addDays(startDate, days) : '';
+  const endLabel = endISO ? endISO.split('-').reverse().join('/') : null;
+
+  const applyAmount = (rawAmount: string, nextUnit: QuickUnit) => {
+    const clean = rawAmount.replace(/\D/g, '').slice(0, 3);
+    setAmount(clean);
+    const n = Number.parseInt(clean, 10);
+    onChange(Number.isFinite(n) && n > 0 ? String(quickAmountToDays(n, nextUnit, startDate)) : '');
+  };
+  const step = (delta: number) => {
+    const n = Number.parseInt(amount, 10);
+    applyAmount(String(Math.max(1, (Number.isFinite(n) ? n : 0) + delta)), unit);
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div>
+        <p className="text-[15px] font-bold leading-snug text-gray-900">Quanto tempo você acha que esse pacote dura?</p>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500">Pode ser um palpite. Você muda quando quiser.</p>
+      </div>
+
+      {!byDate ? (
+        <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/50 px-3 py-2.5">
+          <span className="text-[15px] font-semibold text-gray-700">Dura</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={amount}
+            onChange={(e) => applyAmount(e.target.value, unit)}
+            placeholder="2"
+            aria-label="Quanto tempo dura"
+            className="h-11 w-16 rounded-xl border border-gray-300 bg-white text-center text-[20px] font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-300"
+          />
+          <select
+            value={unit}
+            onChange={(e) => { const u = e.target.value as QuickUnit; setUnit(u); applyAmount(amount, u); }}
+            aria-label="Unidade de tempo"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-2 text-[16px] font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-300"
+          >
+            <option value="dias">dias</option>
+            <option value="semanas">semanas</option>
+            <option value="meses">meses</option>
+          </select>
+        </div>
+      ) : (
+        <DateField
+          value={endISO}
+          min={addDays(startDate, 1)}
+          placeholder="Escolher o dia em que acaba"
+          onChange={(iso) => {
+            const diff = iso ? isoDiffDays(startDate, iso) : 0;
+            onChange(diff > 0 ? String(diff) : '');
+          }}
+          inputClassName="w-full border border-gray-200 rounded-xl px-3 py-2.5 pr-10 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
+        />
+      )}
+
+      <button type="button" onClick={() => setByDate((v) => !v)} className={QUICK_ACTION_BTN}>
+        {byDate ? 'Prefiro dizer quanto tempo dura' : 'Prefiro escolher o dia em que acaba'}
+      </button>
+
+      {endLabel ? (
+        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-[13px] leading-snug text-emerald-900" aria-live="polite">
+          Vai acabar por volta de <strong>{endLabel}</strong>.
+        </p>
+      ) : (
+        <p className="text-[12.5px] leading-snug text-slate-500" aria-live="polite">
+          Não sabe agora? Pode deixar em branco: guardamos a ração e ainda não avisamos. Você define depois em &ldquo;Editar duração&rdquo;.
+        </p>
+      )}
+    </div>
+  );
+}
 
 function addDays(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -374,8 +490,9 @@ export function FoodControlTab({
   const revealSearch = (itemId: string) => setSearchOverrideIds((ids) => new Set(ids).add(itemId));
   // Modo rápido: depois que o tutor confirmou a ração (escolheu/escaneou ou terminou de digitar), a busca
   // (Buscar produto / Não encontrei / Escanear) sai e a tela fica só com o controle; "‹ Voltar" a reabre.
-  // Data de início: no modo rápido vira uma linha ("Começa em… · alterar"); o campo só abre se o tutor quiser trocar.
+  // Data de início: no modo rápido vira uma linha ("Contando a partir de hoje · alterar"); o campo só abre se o tutor quiser trocar.
   const [quickDateOpen, setQuickDateOpen] = useState(false);
+  const [quickReminderOpen, setQuickReminderOpen] = useState(false);
   const hideSearch = (itemId: string) => setSearchOverrideIds((ids) => {
     if (!ids.has(itemId)) return ids;
     const next = new Set(ids); next.delete(itemId); return next;
@@ -642,10 +759,10 @@ export function FoodControlTab({
             ...primaryItem,
             isPrimary: true,
             startDate: primaryItem.startDate || localTodayISO(),
-            // Por peso: usa pacote + consumo/dia como na edição. Por duração (padrão): 30 dias se vazio.
+            // Por peso: usa pacote + consumo/dia como na edição. Por duração: só o que o tutor escolheu — sem chute de 30 dias (vazio = "ainda não sei", salva sem data de aviso).
             ...(primaryItem.trackingMethod === 'weight'
               ? { trackingMethod: 'weight' as const }
-              : { trackingMethod: 'duration' as const, durationDays: primaryItem.durationDays || '30', dailyConsumptionG: '' }),
+              : { trackingMethod: 'duration' as const, durationDays: primaryItem.durationDays, dailyConsumptionG: '' }),
           },
         ])
       : !showAdvanced
@@ -668,7 +785,7 @@ export function FoodControlTab({
         setApiError('Informe o consumo diário em gramas.');
         return;
       }
-      if (primarySource.trackingMethod === 'duration' && !primarySource.durationDays.trim()) {
+      if (formMode !== 'quick_setup' && primarySource.trackingMethod === 'duration' && !primarySource.durationDays.trim()) {
         setApiError('Informe a duração em dias.');
         return;
       }
@@ -677,7 +794,8 @@ export function FoodControlTab({
     setSaving(true);
     setSavedOk(false);
     if (formMode === 'quick_setup') {
-      setSaveFeedback('Ração salva.');
+      const noDuration = getPrimaryItem(sourceItems).trackingMethod === 'duration' && !getPrimaryItem(sourceItems).durationDays.trim();
+      setSaveFeedback(noDuration ? 'Ração salva. Quando souber quanto dura, é só tocar em "Editar duração".' : 'Ração salva.');
     } else {
       setSaveFeedback(hasExisting ? 'Alteracoes salvas com sucesso.' : 'Controle de alimentacao salvo com sucesso.');
     }
@@ -923,7 +1041,7 @@ export function FoodControlTab({
             isPrimary: true,
             trackingMethod: 'duration',
             startDate: primary.startDate || localTodayISO(),
-            durationDays: primary.durationDays || '30',
+            durationDays: primary.durationDays,
             dailyConsumptionG: '',
           },
         ]);
@@ -1176,7 +1294,7 @@ export function FoodControlTab({
                   )}
 
                   {/* 2) Regra de controle — só depois da ração identificada. */}
-                  {(isQuickSetup || showAdvanced) && (
+                  {!isQuickSetup && showAdvanced && (
                     <div className="space-y-2">
                       <p className="text-xs font-bold text-amber-700">
                         {methodChosen ? 'Como controlar a reposição desta ração:' : 'Selecione como controlar a ração:'}
@@ -1263,12 +1381,20 @@ export function FoodControlTab({
                           />
                         </div>
                       </div>
+                      {isQuickSetup && (
+                        <button
+                          type="button"
+                          onClick={() => updateItem(item.id, (current) => ({ ...current, trackingMethod: 'duration' }))}
+                          className={QUICK_ACTION_BTN}
+                        >
+                          Prefiro dizer só quanto tempo o pacote dura
+                        </button>
+                      )}
                       {isQuickSetup && !quickDateOpen ? (
-                        <p className="px-0.5 text-[12.5px] leading-tight text-slate-500">
-                          Começa em <strong className="text-slate-700">{(item.startDate || localTodayISO()).split('-').reverse().join('/')}</strong>
-                          {' · '}
-                          <button type="button" onClick={() => setQuickDateOpen(true)} className="font-semibold text-[#0056D2] hover:underline">alterar</button>
-                        </p>
+                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+                          <p className="text-[13px] leading-snug text-slate-600">{startLabel(item.startDate)}</p>
+                          <button type="button" onClick={() => setQuickDateOpen(true)} className={QUICK_ACTION_BTN}>alterar</button>
+                        </div>
                       ) : (
                       <div>
                         <label className="block text-xs font-semibold text-gray-600 mb-1">Data início</label>
@@ -1283,25 +1409,41 @@ export function FoodControlTab({
                   ) : (
                     <div className={`grid gap-2 ${isQuickSetup ? 'grid-cols-1' : 'grid-cols-2'}`}>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1">
-                          {isQuickSetup ? 'Confirme o tempo: por quantos dias esse pacote dura? (você pode trocar)' : 'Duração (dias)'}
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          step={1}
-                          value={item.durationDays}
-                          onChange={e => updateItem(item.id, (current) => ({ ...current, durationDays: e.target.value }))}
-                          placeholder="Ex: 30"
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                        />
+                        {isQuickSetup ? (
+                          <QuickDurationPicker
+                            startDate={item.startDate || localTodayISO()}
+                            durationDays={item.durationDays}
+                            onChange={(days) => updateItem(item.id, (current) => ({ ...current, durationDays: days }))}
+                          />
+                        ) : (
+                          <>
+                            <label className="block text-xs font-semibold text-gray-600 mb-1">Duração (dias)</label>
+                            <input
+                              type="number"
+                              min={1}
+                              step={1}
+                              value={item.durationDays}
+                              onChange={e => updateItem(item.id, (current) => ({ ...current, durationDays: e.target.value }))}
+                              placeholder="Ex: 30"
+                              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
+                            />
+                          </>
+                        )}
                       </div>
+                      {isQuickSetup && (
+                        <button
+                          type="button"
+                          onClick={() => updateItem(item.id, (current) => ({ ...current, trackingMethod: 'weight' }))}
+                          className={QUICK_ACTION_BTN}
+                        >
+                          Sei quantos gramas meu pet come por dia
+                        </button>
+                      )}
                       {isQuickSetup && !quickDateOpen ? (
-                        <p className="text-[12.5px] text-slate-500">
-                          Começa em <strong className="text-slate-700">{(item.startDate || localTodayISO()).split('-').reverse().join('/')}</strong>
-                          {' · '}
-                          <button type="button" onClick={() => setQuickDateOpen(true)} className="font-semibold text-[#0056D2] hover:underline">alterar</button>
-                        </p>
+                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+                          <p className="text-[13px] leading-snug text-slate-600">{startLabel(item.startDate)}</p>
+                          <button type="button" onClick={() => setQuickDateOpen(true)} className={QUICK_ACTION_BTN}>alterar</button>
+                        </div>
                       ) : (
                       <div>
                         <label className="block text-xs font-semibold text-gray-600 mb-1">Data início</label>
@@ -1321,11 +1463,12 @@ export function FoodControlTab({
                     </p>
                   )}
 
-                  {item.isPrimary && item.trackingMethod === 'duration' && itemMetrics.days != null && (
+                  {!isQuickSetup && item.isPrimary && item.trackingMethod === 'duration' && itemMetrics.days != null && (
                     <p className="text-[11px] font-medium text-amber-700 px-1">
                       ⏳ O sistema vai usar {itemMetrics.days} dias para programar o próximo lembrete de reposição.
                     </p>
                   )}
+
 
                   {!item.isPrimary && itemMetrics.days != null && (
                     <div className="text-xs text-slate-500">
@@ -1349,12 +1492,32 @@ export function FoodControlTab({
             })}
           </div>
 
-          <ReminderPicker
-            days={reminderDays}
-            time={reminderTime}
-            onDaysChange={setReminderDays}
-            onTimeChange={setReminderTime}
-          />
+          {formMode === 'quick_setup' ? (
+            getPrimaryItem(items).durationDays.trim() || getPrimaryItem(items).trackingMethod === 'weight' ? (
+              quickReminderOpen ? (
+                <ReminderPicker
+                  days={reminderDays}
+                  time={reminderTime}
+                  onDaysChange={setReminderDays}
+                  onTimeChange={setReminderTime}
+                />
+              ) : (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+                  <p className="text-[13px] leading-snug text-slate-600">
+                    🔔 Avisamos <strong className="text-slate-800">{parseReminderDays(reminderDays)} dias antes</strong>, às <strong className="text-slate-800">{reminderTime || '09:00'}</strong>
+                  </p>
+                  <button type="button" onClick={() => setQuickReminderOpen(true)} className={QUICK_ACTION_BTN}>alterar</button>
+                </div>
+              )
+            ) : null
+          ) : (
+            <ReminderPicker
+              days={reminderDays}
+              time={reminderTime}
+              onDaysChange={setReminderDays}
+              onTimeChange={setReminderTime}
+            />
+          )}
 
           {apiError && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-xs text-yellow-800 flex items-start gap-2">
