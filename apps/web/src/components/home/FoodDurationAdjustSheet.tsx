@@ -111,6 +111,8 @@ export function FoodDurationAdjustSheet({
         <div className="min-h-[40px] rounded-2xl bg-gray-50 px-4 py-2.5 text-center text-[13px] text-gray-700">
           {valid ? (
             endLabel ? <>Vai acabar em <b>{endLabel}</b> (já se passaram {elapsedDays} dias).</> : <>Duração: <b>{typed} dias</b>.</>
+          ) : days.trim() === '' ? (
+            <span className="text-gray-500">Digite quantos dias. Já se passaram {elapsedDays} desde o início do pacote.</span>
           ) : (
             <span className="text-amber-700">Use de {minDays} a {MAX_DAYS} dias (já se passaram {elapsedDays}).</span>
           )}
