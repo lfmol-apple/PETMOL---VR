@@ -1396,7 +1396,15 @@ export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, pe
                                 )}
                               </>
                             ) : (
-                              <p className="text-[15px] text-gray-400 py-2">Complete o plano para ver a previsão.</p>
+                              <>
+                                <p className="text-[15px] text-gray-500 py-1">Ainda não sabemos quando a ração acaba.</p>
+                                {foodState.startDate && (
+                                  <button type="button" onClick={() => setShowAdjust(true)}
+                                    className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-2 text-[13px] font-extrabold text-emerald-700 active:scale-[0.98] transition-all">
+                                    Definir quanto dura
+                                  </button>
+                                )}
+                              </>
                             )}
                           </div>
 
