@@ -1401,6 +1401,11 @@ def _apply_adjusted_duration(plan: FeedingPlan, new_days: int, today: date) -> i
     plan.estimated_end_date = estimated_end
     plan.next_reminder_date = next_reminder
     plan.reminder_source = "manual"
+    # Controle manual ("sem controle de consumo") guarda a data de compra em next_purchase_date — é ela que o
+    # app e a rotina de avisos usam. Sem isto, quem definia a duração DEPOIS (ex.: "Ainda não sei" no
+    # cadastro rápido) ficava com a data de compra vazia/velha e nenhum aviso era criado.
+    if plan.no_consumption_control and estimated_end:
+        plan.next_purchase_date = estimated_end
 
     # Mantém o item principal (items_json) coerente com o plano.
     try:

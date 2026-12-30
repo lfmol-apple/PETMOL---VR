@@ -79,3 +79,26 @@ def test_tutor_choice_is_respected_within_sane_bounds(client):
     assert b["duration_days"] == 365           # teto de um ano
     b = _adjust(client, pet_id, h, action="set_duration", duration_days=2).json()
     assert b["duration_days"] == 12            # nunca abaixo do que já passou
+
+
+def test_set_duration_on_manual_plan_without_duration_sets_purchase_date(client):
+    """Cadastro rápido com "Ainda não sei": o plano nasce manual e sem prazo; ao definir a duração depois,
+    a data de compra (next_purchase_date) tem que acompanhar o fim previsto — é ela que gera o aviso."""
+    token, pet_id = _signup_login_and_pet(client, "cid-adj-7", "adj7@example.com")
+    h = _headers("cid-adj-7", token)
+    start = date.today() - timedelta(days=6)
+    r = client.post(
+        f"/health/pets/{pet_id}/feeding/plan",
+        json={"food_brand": "Ração Sem Prazo", "no_consumption_control": True,
+              "last_refill_date": start.isoformat()},
+        headers=h,
+    )
+    assert r.status_code in (200, 201), r.text
+    b = _adjust(client, pet_id, h, action="set_duration", duration_days=45).json()
+    assert b["duration_days"] == 45
+    expected_end = start + timedelta(days=45)
+    assert b["estimated_end_date"][:10] == expected_end.isoformat()
+    with SessionLocal() as db:
+        from src.health.models import FeedingPlan
+        plan = db.query(FeedingPlan).filter(FeedingPlan.pet_id == pet_id).one()
+        assert plan.next_purchase_date == expected_end
