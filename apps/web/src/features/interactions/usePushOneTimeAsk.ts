@@ -4,6 +4,16 @@ import { useEffect, useState } from 'react';
 
 const GLOBAL_SEEN_KEY = 'petmol_push_ask_any_seen_v1';
 
+/** A pessoa já interagiu com ALGUM pedido de notificação (aceitou ou dispensou)? */
+export function hasSeenPushAsk(): boolean {
+  try { return localStorage.getItem(GLOBAL_SEEN_KEY) === '1'; } catch { return false; }
+}
+
+/** Marca o pedido de notificação como respondido — nenhum outro pedido (cartão da Home ou tela) aparece de novo. */
+export function markPushAskSeen(): void {
+  try { localStorage.setItem(GLOBAL_SEEN_KEY, '1'); } catch { /* best effort */ }
+}
+
 /**
  * Variante de useOneTimeAsk ESPECÍFICA pra pedido de notificação — feedback
  * de beta tester (04/10/2026): tocar em vacina, depois ração, depois

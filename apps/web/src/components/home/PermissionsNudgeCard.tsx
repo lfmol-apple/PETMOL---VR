@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useNotificationPermissionController } from '@/features/interactions/useNotificationPermissionController';
 import { requestLocationAndPersist } from '@/features/interactions/requestCorePermissions';
+import { hasSeenPushAsk, markPushAskSeen } from '@/features/interactions/usePushOneTimeAsk';
 
 // "Segunda chance" pra contas que já existiam antes do pedido de permissão
 // virar parte do onboarding (OnboardingChecklistCard, tela "Tudo pronto")
@@ -23,7 +24,9 @@ function writeSeen(): void {
 
 export function PermissionsNudgeCard({ hasPet }: { hasPet: boolean }) {
   const { permission: pushPermission, requestPermission: requestPushPermission, subscribeToPush } = useNotificationPermissionController();
-  const [dismissed, setDismissed] = useState(readSeen);
+  // Um pedido só: se a pessoa já respondeu a qualquer pedido de notificação (numa tela de vacina, ração…), este cartão
+  // não aparece — e responder aqui também silencia os pedidos das telas.
+  const [dismissed, setDismissed] = useState(() => readSeen() || hasSeenPushAsk());
   const [busy, setBusy] = useState(false);
 
   // Só faz sentido pra quem já tem pelo menos um pet cadastrado (senão o
@@ -35,6 +38,7 @@ export function PermissionsNudgeCard({ hasPet }: { hasPet: boolean }) {
 
   const finish = () => {
     writeSeen();
+    markPushAskSeen();
     setDismissed(true);
   };
 
@@ -49,22 +53,24 @@ export function PermissionsNudgeCard({ hasPet }: { hasPet: boolean }) {
   };
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3">
-      <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white text-[#0056D2] ring-1 ring-blue-100">
-        <Bell className="h-5 w-5" strokeWidth={2.2} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-bold text-slate-900">Ativar avisos do Petmol</p>
-        <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">
-          Lembretes de cuidado e alertas de pet sumido perto de você.
-        </p>
+    <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-4" data-testid="permissions-nudge">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white text-[#0056D2] ring-1 ring-blue-100">
+          <Bell className="h-5 w-5" strokeWidth={2.2} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-extrabold leading-snug text-slate-900">Ativar avisos do Petmol</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-slate-600">
+            Lembretes de cuidado e alertas de pet sumido perto de você.
+          </p>
+        </div>
       </div>
-      <div className="flex flex-shrink-0 items-center gap-2">
+      <div className="mt-3.5 flex gap-2">
         <button
           type="button"
           onClick={finish}
           disabled={busy}
-          className="rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-slate-400 active:opacity-70 disabled:opacity-40"
+          className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-[14px] font-bold text-slate-600 active:bg-slate-50 disabled:opacity-40"
         >
           Agora não
         </button>
@@ -72,9 +78,9 @@ export function PermissionsNudgeCard({ hasPet }: { hasPet: boolean }) {
           type="button"
           onClick={() => void activate()}
           disabled={busy}
-          className="rounded-full bg-[#0056D2] px-3.5 py-1.5 text-[12px] font-bold text-white active:scale-95 transition-transform disabled:opacity-60"
+          className="min-h-[44px] flex-1 rounded-xl bg-[#0056D2] px-4 text-[14px] font-extrabold text-white active:scale-[0.98] transition-transform disabled:opacity-60"
         >
-          Ativar
+          {busy ? 'Ativando…' : 'Ativar avisos'}
         </button>
       </div>
     </div>
