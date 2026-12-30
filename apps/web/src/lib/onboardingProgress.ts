@@ -126,8 +126,11 @@ export function hasFoodData(plan: FeedingPlanEntry | null | undefined): boolean 
     plan.no_consumption_control && plan.mode && plan.mode !== 'kibble' && !plan.food_brand && !plan.brand,
   );
   if (isNonKibbleDeclared) return true;
+  // Plano "casca" (item sem marca/rótulo, sem duração) não é ração cadastrada: não pode marcar o passo como feito
+  // nem esconder o "Falta só a ração de…".
+  const hasNamedItem = Boolean(plan.items?.some((item) => String(item?.food_brand ?? '').trim() || String(item?.label ?? '').trim()));
   return Boolean(
-    plan.items?.length ||
+    hasNamedItem ||
       plan.food_brand ||
       plan.brand ||
       typeof plan.duration_days === 'number' ||

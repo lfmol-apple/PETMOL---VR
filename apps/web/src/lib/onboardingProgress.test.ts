@@ -37,6 +37,11 @@ describe('hasFoodData', () => {
     expect(hasFoodData({ estimated_days_left: 12 })).toBe(true);
   });
 
+  it('false para plano "casca": item sem marca nem rótulo, sem duração (salvo por engano com tudo vazio)', () => {
+    expect(hasFoodData({ items: [{ food_brand: null, label: 'Produto 1', duration_days: null }].map(({ label: _l, ...i }) => i) })).toBe(false);
+    expect(hasFoodData({ items: [{ food_brand: '  ' }], food_brand: '' })).toBe(false);
+  });
+
   it('true quando o tutor declarou alimentação caseira', () => {
     expect(hasFoodData({ no_consumption_control: true, mode: 'homemade' })).toBe(true);
   });
