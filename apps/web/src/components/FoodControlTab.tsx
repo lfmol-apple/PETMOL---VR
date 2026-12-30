@@ -95,6 +95,10 @@ export interface FoodControlTabProps {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+/** Ação secundária do cadastro rápido: botão de verdade (contorno + área de toque de 40px), não link solto. */
+const QUICK_ACTION_BTN =
+  'inline-flex min-h-[40px] items-center justify-center rounded-full border border-[#0056D2]/30 bg-[#0056D2]/[0.06] px-4 text-[13px] font-bold text-[#0056D2] transition-all active:scale-[0.98] hover:bg-[#0056D2]/10';
+
 type QuickUnit = 'dias' | 'semanas' | 'meses';
 
 /** Dias entre duas datas ISO (fim - início), contando só o calendário local. */
@@ -190,7 +194,7 @@ function QuickDurationPicker({ startDate, durationDays, onChange }: {
         />
       )}
 
-      <button type="button" onClick={() => setByDate((v) => !v)} className="text-[13px] font-semibold text-[#0056D2] hover:underline">
+      <button type="button" onClick={() => setByDate((v) => !v)} className={QUICK_ACTION_BTN}>
         {byDate ? 'Prefiro dizer quanto tempo dura' : 'Prefiro escolher o dia em que acaba'}
       </button>
 
@@ -1381,17 +1385,16 @@ export function FoodControlTab({
                         <button
                           type="button"
                           onClick={() => updateItem(item.id, (current) => ({ ...current, trackingMethod: 'duration' }))}
-                          className="text-[13px] font-semibold text-[#0056D2] hover:underline"
+                          className={QUICK_ACTION_BTN}
                         >
                           Prefiro dizer só quanto tempo o pacote dura
                         </button>
                       )}
                       {isQuickSetup && !quickDateOpen ? (
-                        <p className="px-0.5 text-[12.5px] leading-tight text-slate-500">
-                          {startLabel(item.startDate)}
-                          {' · '}
-                          <button type="button" onClick={() => setQuickDateOpen(true)} className="font-semibold text-[#0056D2] hover:underline">alterar</button>
-                        </p>
+                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+                          <p className="text-[13px] leading-snug text-slate-600">{startLabel(item.startDate)}</p>
+                          <button type="button" onClick={() => setQuickDateOpen(true)} className={QUICK_ACTION_BTN}>alterar</button>
+                        </div>
                       ) : (
                       <div>
                         <label className="block text-xs font-semibold text-gray-600 mb-1">Data início</label>
@@ -1431,17 +1434,16 @@ export function FoodControlTab({
                         <button
                           type="button"
                           onClick={() => updateItem(item.id, (current) => ({ ...current, trackingMethod: 'weight' }))}
-                          className="text-left text-[13px] font-semibold text-[#0056D2] hover:underline"
+                          className={QUICK_ACTION_BTN}
                         >
                           Sei quantos gramas meu pet come por dia
                         </button>
                       )}
                       {isQuickSetup && !quickDateOpen ? (
-                        <p className="text-[12.5px] text-slate-500">
-                          {startLabel(item.startDate)}
-                          {' · '}
-                          <button type="button" onClick={() => setQuickDateOpen(true)} className="font-semibold text-[#0056D2] hover:underline">alterar</button>
-                        </p>
+                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+                          <p className="text-[13px] leading-snug text-slate-600">{startLabel(item.startDate)}</p>
+                          <button type="button" onClick={() => setQuickDateOpen(true)} className={QUICK_ACTION_BTN}>alterar</button>
+                        </div>
                       ) : (
                       <div>
                         <label className="block text-xs font-semibold text-gray-600 mb-1">Data início</label>
@@ -1500,11 +1502,12 @@ export function FoodControlTab({
                   onTimeChange={setReminderTime}
                 />
               ) : (
-                <p className="px-1 text-[13px] leading-snug text-slate-600">
-                  🔔 Avisamos <strong className="text-slate-800">{parseReminderDays(reminderDays)} dias antes</strong>, às <strong className="text-slate-800">{reminderTime || '09:00'}</strong>
-                  {' · '}
-                  <button type="button" onClick={() => setQuickReminderOpen(true)} className="font-semibold text-[#0056D2] hover:underline">alterar</button>
-                </p>
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2">
+                  <p className="text-[13px] leading-snug text-slate-600">
+                    🔔 Avisamos <strong className="text-slate-800">{parseReminderDays(reminderDays)} dias antes</strong>, às <strong className="text-slate-800">{reminderTime || '09:00'}</strong>
+                  </p>
+                  <button type="button" onClick={() => setQuickReminderOpen(true)} className={QUICK_ACTION_BTN}>alterar</button>
+                </div>
               )
             ) : null
           ) : (
