@@ -47,7 +47,7 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     const props = { petId: 'p1', petName: 'Baby', species: 'dog' as const, embedded: true, hideInternalHeader: true };
     const { rerender } = render(<FoodControlTab {...props} formRequest={{ id: 1, mode: 'quick_setup' }} />);
     fireEvent.click(screen.getByText('revelar-formulario'));
-    fireEvent.click(await screen.findByText('Por peso'));
+    fireEvent.click(await screen.findByText('Sei quantos gramas meu pet come por dia'));
     expect(screen.getByText('Pacote (kg)')).toBeTruthy();
     // objeto NOVO (mesmo id/mode), como o pai faz a cada render
     rerender(<FoodControlTab {...props} formRequest={{ id: 1, mode: 'quick_setup' }} />);
@@ -56,13 +56,15 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     expect(screen.queryByPlaceholderText('Ex: 30')).toBeNull();
   });
 
-  it('mostra a escolha Por peso / Por duração e deixa o tutor dizer o prazo, sem opções prontas nem valor pré-preenchido', async () => {
+  it('pergunta em linguagem simples, sem "Por peso / Por duração", sem opções prontas e sem valor pré-preenchido', async () => {
     open();
-    expect(await screen.findByText('Por peso')).toBeTruthy();
-    expect(screen.getByText('Por duração')).toBeTruthy();
-    expect(screen.getByText('Por quanto tempo você acha que esse pacote vai durar?')).toBeTruthy();
+    expect(await screen.findByText('Quanto tempo você acha que esse pacote dura?')).toBeTruthy();
+    expect(screen.queryByText('Por peso')).toBeNull();
+    expect(screen.queryByText('Por duração')).toBeNull();
+    expect(screen.queryByText('Como controlar a reposição desta ração:')).toBeNull();
     expect((screen.getByLabelText('Quanto tempo dura') as HTMLInputElement).value).toBe('');
-    for (const unit of ['dias', 'semanas', 'meses']) expect(screen.getByText(unit)).toBeTruthy();
+    expect(screen.getByLabelText('Unidade de tempo')).toBeTruthy();
+    expect(screen.getByText('Sei quantos gramas meu pet come por dia')).toBeTruthy();
     // nada de prazos prontos do PETMOL
     expect(screen.queryByText('1 mês e meio')).toBeNull();
     expect(screen.queryByText('Ainda não sei')).toBeNull();
@@ -70,7 +72,7 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
 
   it('Por peso mostra Pacote (kg) e Consumo/dia (g) em vez da duração', async () => {
     open();
-    fireEvent.click(await screen.findByText('Por peso'));
+    fireEvent.click(await screen.findByText('Sei quantos gramas meu pet come por dia'));
     expect(screen.getByText('Pacote (kg)')).toBeTruthy();
     expect(screen.getByText('Consumo/dia (g)')).toBeTruthy();
     expect(screen.queryByPlaceholderText('Ex: 30')).toBeNull();
@@ -78,7 +80,7 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
 
   it('Por peso exige pacote e consumo antes de salvar', async () => {
     open();
-    fireEvent.click(await screen.findByText('Por peso'));
+    fireEvent.click(await screen.findByText('Sei quantos gramas meu pet come por dia'));
     fireEvent.change(screen.getByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
     fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
     expect(await screen.findByText('Informe o tamanho do pacote em kg.')).toBeTruthy();
@@ -91,7 +93,7 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
 
   it('Por peso salva pacote e consumo (sem forçar a duração)', async () => {
     open();
-    fireEvent.click(await screen.findByText('Por peso'));
+    fireEvent.click(await screen.findByText('Sei quantos gramas meu pet come por dia'));
     fireEvent.change(screen.getByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
     fireEvent.change(screen.getByPlaceholderText('Ex: 15'), { target: { value: '10' } });
     fireEvent.change(screen.getByPlaceholderText('Ex: 300'), { target: { value: '250' } });
@@ -107,8 +109,8 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     open();
     fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
     fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '10' } });
-    fireEvent.click(screen.getByText('dias'));
-    expect(screen.getByText(/acaba por volta de/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Unidade de tempo'), { target: { value: 'dias' } });
+    expect(screen.getByText(/Vai acabar por volta de/)).toBeTruthy();
     fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
     await waitFor(() => expect(posted.length).toBe(1));
     const body = posted[0] as { duration_days: number; no_consumption_control: boolean; daily_amount_g: number | null };
@@ -117,12 +119,11 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     expect(body.daily_amount_g).toBeNull();
   });
 
-  it('semanas multiplicam por 7 e o + soma um', async () => {
+  it('semanas multiplicam por 7', async () => {
     open();
     fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
-    fireEvent.click(screen.getByText('semanas'));
-    fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '3' } });
-    fireEvent.click(screen.getByLabelText('Mais um'));
+    fireEvent.change(screen.getByLabelText('Unidade de tempo'), { target: { value: 'semanas' } });
+    fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '4' } });
     fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
     await waitFor(() => expect(posted.length).toBe(1));
     expect((posted[0] as { duration_days: number }).duration_days).toBe(28);
@@ -139,11 +140,11 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     expect(days).toBeLessThanOrEqual(31);
   });
 
-  it('"Prefiro escolher o dia no calendário" troca para o campo de data', async () => {
+  it('"Prefiro escolher o dia em que acaba" troca para o campo de data', async () => {
     open();
     await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...');
-    fireEvent.click(screen.getByText('Prefiro escolher o dia no calendário'));
-    expect(screen.getByPlaceholderText('Escolher o dia')).toBeTruthy();
+    fireEvent.click(screen.getByText('Prefiro escolher o dia em que acaba'));
+    expect(screen.getByPlaceholderText('Escolher o dia em que acaba')).toBeTruthy();
     expect(screen.getByText('Prefiro dizer quanto tempo dura')).toBeTruthy();
   });
 
@@ -164,7 +165,7 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     render(<FoodControlTab petId="p1" petName="Baby" species="dog" embedded hideInternalHeader formRequest={{ id: 1, mode: 'quick_setup' }} />);
     // produto escolhido pela busca/leitura
     fireEvent.click(screen.getByText('confirmar-produto'));
-    expect(await screen.findByText('Por peso')).toBeTruthy();
+    expect(await screen.findByText('Quanto tempo você acha que esse pacote dura?')).toBeTruthy();
     expect(screen.queryByText('confirmar-produto')).toBeNull();          // a busca saiu
     expect(screen.queryByText('revelar-formulario')).toBeNull();
     expect(screen.getByText('Trocar produto')).toBeTruthy();
@@ -191,10 +192,10 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     expect(screen.queryByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...')).toBeNull();
   });
 
-  it('a data de início vira uma linha "Começa em… · alterar" e só abre o campo se o tutor quiser', async () => {
+  it('a data de início vira uma linha "Contando a partir de hoje · alterar" e só abre o campo se o tutor quiser', async () => {
     render(<FoodControlTab petId="p1" petName="Baby" species="dog" embedded hideInternalHeader formRequest={{ id: 1, mode: 'quick_setup' }} />);
     fireEvent.click(screen.getByText('confirmar-produto'));
-    expect(await screen.findByText(/Começa em/)).toBeTruthy();
+    expect(await screen.findByText(/Contando a partir de/)).toBeTruthy();
     expect(screen.queryByText('Data início')).toBeNull();
     fireEvent.click(screen.getByText('alterar'));
     expect(screen.getByText('Data início')).toBeTruthy();
@@ -207,5 +208,18 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     await waitFor(() => expect(onStage).toHaveBeenLastCalledWith(false));   // só a busca à vista
     fireEvent.click(screen.getByText('confirmar-produto'));
     await waitFor(() => expect(onStage).toHaveBeenLastCalledWith(true));
+  });
+});
+
+describe('FoodControlTab — modo rápido: lembrete recolhido', () => {
+  it('só mostra a linha "Avisamos 3 dias antes" depois que há prazo, e "alterar" abre a roda', async () => {
+    open();
+    fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
+    expect(screen.queryByText(/dias antes/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '2' } });
+    expect(screen.getByText(/dias antes/)).toBeTruthy();
+    expect(screen.queryByText('Role para cima ou para baixo para escolher os dias')).toBeNull();
+    fireEvent.click(screen.getAllByText('alterar', { selector: 'button' })[1]);
+    expect(screen.getByText('Role para cima ou para baixo para escolher os dias')).toBeTruthy();
   });
 });
