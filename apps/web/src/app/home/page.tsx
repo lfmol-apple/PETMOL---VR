@@ -88,6 +88,7 @@ import { hasFoodData, isOnboardingActiveFlag, readOnboardingStore } from '@/lib/
 import { FreeShortcutSheet } from '@/components/home/FreeShortcutSheet';
 import { openFreeShortcut as startFreeShortcut } from '@/lib/freeShortcut';
 import { FoodSecondChanceCard } from '@/components/home/FoodSecondChanceCard';
+import { FoodDurationNudgeCard } from '@/components/home/FoodDurationNudgeCard';
 import { readSecondChance, shouldShowSecondChance } from '@/components/home/foodSecondChance';
 import { needsLeishmaniaseAwareness } from '@/lib/leishmaniaseAwareness';
 import { API_BACKEND_BASE, API_BASE_URL } from '@/lib/api';
@@ -1140,6 +1141,8 @@ const [showVaccineSheet, setShowVaccineSheet] = useState(false);
   // força recalcular a "segunda chance" da ração depois que o cartão é usado/dispensado (libera o pedido de avisos)
   const [, setSecondChanceTick] = useState(0);
   const [foodSheetInitialMode, setFoodSheetInitialMode] = useState<'view' | 'buy'>('view');
+  // card "Já dá pra saber quanto a ração dura?" abre a ração já no "Editar duração"
+  const [foodSheetOpenAdjust, setFoodSheetOpenAdjust] = useState(false);
   const [vaccineSheetInitialMode, setVaccineSheetInitialMode] = useState<'view' | 'buy'>('view');
   const [vaccineFormJustSaved, setVaccineFormJustSaved] = useState(false);
   const [medicationSheetInitialMode, setMedicationSheetInitialMode] = useState<'view' | 'buy'>('view');
@@ -2552,6 +2555,17 @@ const [showVaccineSheet, setShowVaccineSheet] = useState(false);
                           />
                         )}
 
+                        {/* Ração cadastrada SEM prazo ("Ainda não sei"): depois de alguns dias de uso, pergunta de novo.
+                            Só aparece com ração cadastrada; a "segunda chance" acima só sem ração — nunca os dois. */}
+                        {!secondChanceOn && feedingPlanAttempted.has(petId) && (
+                          <FoodDurationNudgeCard
+                            petId={petId}
+                            petName={currentPet.pet_name}
+                            plan={feedingPlan[petId] ?? null}
+                            onDefine={() => { setFoodSheetOpenAdjust(true); handleOpenFood(); }}
+                          />
+                        )}
+
                         {/* "Segunda chance" pra contas já existentes antes do
                             pedido de permissão virar parte do onboarding — só
                             depois que o onboarding do novato (acima) terminou/não
@@ -2996,10 +3010,11 @@ const [showVaccineSheet, setShowVaccineSheet] = useState(false);
         <FoodItemSheet
           pet={currentPet}
           petPhotoUrl={(currentPet as { photo?: string | null; photo_url?: string | null }).photo ?? (currentPet as { photo_url?: string | null }).photo_url ?? null}
-          onClose={() => { setFoodSheetInitialMode('view'); closeFoodSheet(); }}
-          onGoHome={() => goHome(() => { setFoodSheetInitialMode('view'); closeFoodSheet(); })}
+          onClose={() => { setFoodSheetInitialMode('view'); setFoodSheetOpenAdjust(false); closeFoodSheet(); }}
+          onGoHome={() => goHome(() => { setFoodSheetInitialMode('view'); setFoodSheetOpenAdjust(false); closeFoodSheet(); })}
           onSaved={handleFoodSaved}
           initialMode={foodSheetInitialMode}
+          openAdjustOnMount={foodSheetOpenAdjust}
           racaoEventId={petEvents.find((e) => e.type === 'racao')?.id ?? null}
           initialPlan={feedingPlan[currentPet.pet_id] ?? null}
         />

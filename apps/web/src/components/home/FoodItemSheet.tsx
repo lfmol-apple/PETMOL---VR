@@ -40,6 +40,8 @@ export interface FoodItemSheetProps {
   racaoEventId?: string | null;
   /** Plano já carregado pela Home — evita abrir vazio enquanto o fetch volta. */
   initialPlan?: FeedingPlanEntry | null;
+  /** Vem do card "Já dá pra saber quanto a ração dura?": abre direto o "Editar duração" (uma vez, quando o início do pacote é conhecido). */
+  openAdjustOnMount?: boolean;
 }
 
 // Sheet-level navigation (page swaps)
@@ -153,7 +155,7 @@ function clearPendingScannedProduct(): void {
 
 // ── component ─────────────────────────────────────────────────────────────────
 
-export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, petPhotoUrl, initialPlan }: FoodItemSheetProps) {
+export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, petPhotoUrl, initialPlan, openAdjustOnMount }: FoodItemSheetProps) {
   const { permission: pushPermission, requestPermission: requestPushPermission, subscribeToPush, isSubscribed } = useNotificationPermissionController();
   const pushAsk = usePushOneTimeAsk('petmol_food_push_ask_v1', pushPermission === 'default');
   // Pedido logo após o tutor programar a ração — momento em que o benefício
@@ -198,6 +200,12 @@ export function FoodItemSheet({ pet, onClose, onSaved, onGoHome, initialMode, pe
   const [replacingFood, setReplacingFood] = useState(false);
   // "Editar duração": o tutor escolhe os dias; aviso do que mudou (com "Desfazer").
   const [showAdjust, setShowAdjust] = useState(false);
+  const adjustAutoOpened = useRef(false);
+  useEffect(() => {
+    if (!openAdjustOnMount || adjustAutoOpened.current || !foodState.startDate) return;
+    adjustAutoOpened.current = true;
+    setShowAdjust(true);
+  }, [openAdjustOnMount, foodState.startDate]);
   const [adjustNotice, setAdjustNotice] = useState<{ from: number | null; to: number } | null>(null);
   const [nextReminderDate, setNextReminderDate]   = useState<string | null>(null);
   const [reminderTime, setReminderTime]           = useState<string | null>(null);
