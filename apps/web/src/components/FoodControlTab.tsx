@@ -747,6 +747,12 @@ export function FoodControlTab({
   // ─── Save ─────────────────────────────────────────────────────────────────
 
   const handleSave = async () => {
+    // Cadastro rápido sem ração escolhida gravava um plano VAZIO e mostrava "Ração salva" (o tutor achava que
+    // estava pronto e nenhum aviso nunca chegava). Sem produto, não salva.
+    if (formMode === 'quick_setup' && !primaryItem.brand.trim()) {
+      setApiError('Escolha ou digite a ração primeiro.');
+      return;
+    }
     if (showAdvanced && !methodChosen) {
       setApiError('Selecione "Por peso" ou "Por duração" antes de salvar.');
       return;
@@ -1530,6 +1536,7 @@ export function FoodControlTab({
             </div>
           )}
 
+          {!(formMode === 'quick_setup' && !primaryItem.brand.trim()) && (
           <button type="button"
             onClick={handleSave}
             disabled={saving}
@@ -1537,6 +1544,7 @@ export function FoodControlTab({
           >
             {saving ? 'Salvando...' : formMode === 'quick_setup' ? '✅ Confirmar alimentação' : hasExisting ? '✅ Atualizar alimentação' : '✅ Confirmar alimentação'}
           </button>
+          )}
 
           {hasExisting && formMode === 'edit' && (
             <button type="button"

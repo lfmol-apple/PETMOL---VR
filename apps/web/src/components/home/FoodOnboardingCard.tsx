@@ -151,7 +151,7 @@ export function FoodOnboardingCard({
             <button
               type="button"
               onClick={handleSkip}
-              className="w-full py-2 text-center text-[12px] text-gray-400 hover:text-gray-600 transition-colors"
+              className="w-full min-h-[44px] py-2.5 text-center text-[14px] font-semibold text-slate-600 hover:text-slate-800 transition-colors"
             >
               Fazer depois
             </button>

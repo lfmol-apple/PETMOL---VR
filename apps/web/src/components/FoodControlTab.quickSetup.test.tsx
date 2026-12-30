@@ -223,3 +223,26 @@ describe('FoodControlTab — modo rápido: lembrete recolhido', () => {
     expect(screen.getByText('Role para cima ou para baixo para escolher os dias')).toBeTruthy();
   });
 });
+
+describe('FoodControlTab — modo rápido: nunca salva plano vazio', () => {
+  it('sem ração escolhida não existe o botão "Confirmar alimentação" (nada de "Ração salva" com plano vazio)', async () => {
+    render(<FoodControlTab petId="p1" petName="Baby" species="dog" embedded hideInternalHeader formRequest={{ id: 1, mode: 'quick_setup' }} />);
+    expect(screen.queryByText('✅ Confirmar alimentação')).toBeNull();
+    // modo "digitar manualmente" aberto, mas ainda sem nome: continua sem botão
+    fireEvent.click(screen.getByText('revelar-formulario'));
+    await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...');
+    expect(screen.queryByText('✅ Confirmar alimentação')).toBeNull();
+    // digitou o nome: o botão aparece e salva
+    fireEvent.change(screen.getByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
+    fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
+    await waitFor(() => expect(posted.length).toBe(1));
+    expect((posted[0] as { food_brand: string }).food_brand).toBe('Golden');
+  });
+
+  it('escolher o produto pela busca/leitura também libera o botão', async () => {
+    render(<FoodControlTab petId="p1" petName="Baby" species="dog" embedded hideInternalHeader formRequest={{ id: 1, mode: 'quick_setup' }} />);
+    expect(screen.queryByText('✅ Confirmar alimentação')).toBeNull();
+    fireEvent.click(screen.getByText('confirmar-produto'));
+    expect(await screen.findByText('✅ Confirmar alimentação')).toBeTruthy();
+  });
+});
