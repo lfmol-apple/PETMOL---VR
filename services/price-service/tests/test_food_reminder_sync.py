@@ -61,7 +61,13 @@ def test_nao_dispara_atrasado_nem_para_controle_desligado(db):
     _plan(db, ends_in=2)
     _plan(db, ends_in=-5)
     _plan(db, enabled=False)
-    _plan(db, no_consumption_control=True)  # modo simples sem data de compra
+    assert _run(db) == 0
+    # modo simples sem nenhuma data (nem fim previsto, nem compra): nada a avisar
+    pet = Pet(id=str(uuid.uuid4()), user_id=str(uuid.uuid4()), name="Sem", species="dog")
+    db.add(pet)
+    db.add(FeedingPlan(pet_id=pet.id, species="dog", country_code="BR", food_brand="Golden",
+                       no_consumption_control=True, estimated_end_date=None, next_purchase_date=None))
+    db.commit()
     assert _run(db) == 0
 
 
@@ -94,3 +100,29 @@ def test_modo_simples_usa_a_data_da_proxima_compra(db):
 def test_desligado_por_padrao(db):
     pet, _ = _plan(db)
     assert fs.reconcile_food_reminders() == 0 and _rems(db, pet) == []
+
+
+def test_modo_manual_usa_o_fim_previsto_mesmo_com_data_de_compra_vazia_ou_velha(db):
+    """Planos manuais ajustados antes do ajuste de duração atualizar next_purchase_date: o fim previsto manda."""
+    pet, _ = _plan(db, ends_in=40, no_consumption_control=True, next_purchase_date=None)
+    assert _run(db) == 1
+    (r,) = _rems(db, pet)
+    assert _day(r) == date.today() + timedelta(days=37)
+
+    pet2, _ = _plan(db, ends_in=40, no_consumption_control=True,
+                    next_purchase_date=date.today() - timedelta(days=5))
+    assert _run(db) == 1
+    (r2,) = _rems(db, pet2)
+    assert _day(r2) == date.today() + timedelta(days=37)
+
+
+def test_modo_manual_sem_fim_previsto_ainda_usa_a_data_de_compra(db):
+    pet = Pet(id=str(uuid.uuid4()), user_id=str(uuid.uuid4()), name="Teco", species="dog")
+    db.add(pet)
+    db.add(FeedingPlan(pet_id=pet.id, species="dog", country_code="BR", food_brand="Golden",
+                       no_consumption_control=True, estimated_end_date=None,
+                       next_purchase_date=date.today() + timedelta(days=20)))
+    db.commit()
+    assert _run(db) == 1
+    (r,) = _rems(db, pet)
+    assert _day(r) == date.today() + timedelta(days=17)

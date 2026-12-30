@@ -4,7 +4,7 @@ Por quê: o aviso só era agendado quando o tutor salvava o formulário de raç�
 (ajustar a data, "ainda tem", reiniciar o pacote) mudam o fim previsto sem remarcar o aviso.
 
 Regras (cautelosas de propósito):
-- só controle ativo, com data no futuro: fim previsto (modo calculado) ou próxima compra (modo simples);
+- só controle ativo, com data no futuro: fim previsto (ou, na falta dele, a próxima compra do modo simples);
 - nada atrasado é disparado;
 - se o ciclo já tem aviso na data certa ou depois dela (enviado ou não), não cria outro;
 - aviso pendente com data fora de 3 dias da esperada é remarcado, nunca apagado.
@@ -57,8 +57,11 @@ def plan(db, now: Optional[datetime] = None) -> dict:
     )
     for p in plans:
         pet_id = str(p.pet_id)
-        end = p.next_purchase_date if p.no_consumption_control else p.estimated_end_date
-        if pet_id not in owners or not end or end < today:
+        # Fim previsto manda; no modo manual a data de compra é o reserva (planos antigos, ajustados antes do
+        # ajuste de duração passar a atualizá-la, podem ter next_purchase_date vazio ou velho). Só vale data futura.
+        candidates = [p.estimated_end_date, p.next_purchase_date] if p.no_consumption_control else [p.estimated_end_date]
+        end = next((d for d in candidates if d and d >= today), None)
+        if pet_id not in owners or not end:
             continue
         days = p.manual_reminder_days_before
         days = DEFAULT_DAYS_BEFORE if days is None or days < 0 else days
