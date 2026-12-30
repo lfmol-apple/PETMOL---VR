@@ -56,18 +56,16 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     expect(screen.queryByPlaceholderText('Ex: 30')).toBeNull();
   });
 
-  it('mostra a escolha Por peso / Por duração, com Por duração já escolhida e os prazos em linguagem do dia a dia', async () => {
+  it('mostra a escolha Por peso / Por duração e deixa o tutor dizer o prazo, sem opções prontas nem valor pré-preenchido', async () => {
     open();
     expect(await screen.findByText('Por peso')).toBeTruthy();
     expect(screen.getByText('Por duração')).toBeTruthy();
-    expect(screen.getByText('Como controlar a reposição desta ração:')).toBeTruthy();
-    expect(screen.getByText('Mais ou menos quanto tempo esse pacote dura?')).toBeTruthy();
-    for (const label of ['2 semanas', '1 mês', '1 mês e meio', '2 meses', '3 meses ou mais', 'Outro prazo', 'Ainda não sei']) {
-      expect(screen.getByText(label)).toBeTruthy();
-    }
-    // sem chute: nenhum prazo nasce marcado e não existe mais o "30" pré-preenchido
-    expect(screen.queryByPlaceholderText('Ex: 30')).toBeNull();
-    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    expect(screen.getByText('Por quanto tempo você acha que esse pacote vai durar?')).toBeTruthy();
+    expect((screen.getByLabelText('Quanto tempo dura') as HTMLInputElement).value).toBe('');
+    for (const unit of ['dias', 'semanas', 'meses']) expect(screen.getByText(unit)).toBeTruthy();
+    // nada de prazos prontos do PETMOL
+    expect(screen.queryByText('1 mês e meio')).toBeNull();
+    expect(screen.queryByText('Ainda não sei')).toBeNull();
   });
 
   it('Por peso mostra Pacote (kg) e Consumo/dia (g) em vez da duração', async () => {
@@ -105,33 +103,54 @@ describe('FoodControlTab — modo rápido (1ª ração)', () => {
     expect(body.no_consumption_control).toBe(false);
   });
 
-  it('escolher "2 meses" salva 60 dias', async () => {
+  it('o tutor digita 10 e escolhe "dias": salva 10 dias e mostra a data prevista', async () => {
     open();
     fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
-    fireEvent.click(screen.getByText('2 meses'));
+    fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '10' } });
+    fireEvent.click(screen.getByText('dias'));
+    expect(screen.getByText(/acaba por volta de/)).toBeTruthy();
     fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
     await waitFor(() => expect(posted.length).toBe(1));
     const body = posted[0] as { duration_days: number; no_consumption_control: boolean; daily_amount_g: number | null };
-    expect(body.duration_days).toBe(60);
+    expect(body.duration_days).toBe(10);
     expect(body.no_consumption_control).toBe(true);
     expect(body.daily_amount_g).toBeNull();
   });
 
-  it('"Outro prazo" abre o campo de dias e salva o número digitado', async () => {
+  it('semanas multiplicam por 7 e o + soma um', async () => {
     open();
     fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
-    fireEvent.click(screen.getByText('Outro prazo'));
-    fireEvent.change(screen.getByPlaceholderText('Ex: 30'), { target: { value: '75' } });
+    fireEvent.click(screen.getByText('semanas'));
+    fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '3' } });
+    fireEvent.click(screen.getByLabelText('Mais um'));
     fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
     await waitFor(() => expect(posted.length).toBe(1));
-    expect((posted[0] as { duration_days: number }).duration_days).toBe(75);
+    expect((posted[0] as { duration_days: number }).duration_days).toBe(28);
   });
 
-  it('sem escolher prazo (ou "Ainda não sei") salva a ração SEM duração inventada e sem erro', async () => {
+  it('"meses" respeita o calendário (1 mês = do mesmo dia ao mesmo dia do mês seguinte)', async () => {
     open();
     fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
-    expect(screen.getByText(/Sem prazo, guardamos a ração/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Ainda não sei'));
+    fireEvent.change(screen.getByLabelText('Quanto tempo dura'), { target: { value: '1' } });
+    fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
+    await waitFor(() => expect(posted.length).toBe(1));
+    const days = (posted[0] as { duration_days: number }).duration_days;
+    expect(days).toBeGreaterThanOrEqual(28);
+    expect(days).toBeLessThanOrEqual(31);
+  });
+
+  it('"Prefiro escolher o dia no calendário" troca para o campo de data', async () => {
+    open();
+    await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...');
+    fireEvent.click(screen.getByText('Prefiro escolher o dia no calendário'));
+    expect(screen.getByPlaceholderText('Escolher o dia')).toBeTruthy();
+    expect(screen.getByText('Prefiro dizer quanto tempo dura')).toBeTruthy();
+  });
+
+  it('sem informar o prazo salva a ração SEM duração inventada e sem erro', async () => {
+    open();
+    fireEvent.change(await screen.findByPlaceholderText('Ex: Royal Canin, Guabi Natural, petisco...'), { target: { value: 'Golden' } });
+    expect(screen.getByText(/Não sabe agora\? Pode deixar em branco/)).toBeTruthy();
     fireEvent.click(screen.getByText('✅ Confirmar alimentação'));
     await waitFor(() => expect(posted.length).toBe(1));
     const body = posted[0] as { duration_days: number | null; food_brand: string; last_refill_date: string | null };

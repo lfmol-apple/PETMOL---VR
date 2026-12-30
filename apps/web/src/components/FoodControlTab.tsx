@@ -95,14 +95,119 @@ export interface FoodControlTabProps {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Prazos que o tutor reconhece de cabeça (cadastro rápido). Sem "padrão": quem não escolhe não ganha data inventada. */
-const QUICK_DURATION_CHOICES = [
-  { days: 15, label: '2 semanas' },
-  { days: 30, label: '1 mês' },
-  { days: 45, label: '1 mês e meio' },
-  { days: 60, label: '2 meses' },
-  { days: 90, label: '3 meses ou mais' },
-] as const;
+type QuickUnit = 'dias' | 'semanas' | 'meses';
+
+/** Dias entre duas datas ISO (fim - início), contando só o calendário local. */
+function isoDiffDays(fromISO: string, toISO: string): number {
+  const [fy, fm, fd] = fromISO.split('-').map(Number);
+  const [ty, tm, td] = toISO.split('-').map(Number);
+  return Math.round((new Date(ty, tm - 1, td).getTime() - new Date(fy, fm - 1, fd).getTime()) / 86400000);
+}
+
+/** Quantidade + unidade -> dias. "Meses" respeita o calendário (1 mês a partir de hoje = mesmo dia do mês seguinte). */
+function quickAmountToDays(amount: number, unit: QuickUnit, startISO: string): number {
+  if (unit === 'dias') return amount;
+  if (unit === 'semanas') return amount * 7;
+  const [y, m, d] = startISO.split('-').map(Number);
+  return isoDiffDays(startISO, dateToLocalISO(new Date(y, m - 1 + amount, d)));
+}
+
+/**
+ * Cadastro rápido: o tutor diz quanto tempo o pacote dura (dias/semanas/meses) OU escolhe no calendário o dia
+ * em que acha que acaba. Nada vem pré-preenchido — vazio = sem prazo (salva a ração sem data e sem aviso).
+ */
+function QuickDurationPicker({ startDate, durationDays, onChange }: {
+  startDate: string;
+  durationDays: string;
+  onChange: (days: string) => void;
+}) {
+  const [unit, setUnit] = useState<QuickUnit>('meses');
+  const [amount, setAmount] = useState('');
+  const [byDate, setByDate] = useState(false);
+  const days = Number.parseInt(durationDays, 10);
+  const endISO = Number.isFinite(days) && days > 0 ? addDays(startDate, days) : '';
+  const endLabel = endISO ? endISO.split('-').reverse().join('/') : null;
+
+  const applyAmount = (rawAmount: string, nextUnit: QuickUnit) => {
+    const clean = rawAmount.replace(/\D/g, '').slice(0, 3);
+    setAmount(clean);
+    const n = Number.parseInt(clean, 10);
+    onChange(Number.isFinite(n) && n > 0 ? String(quickAmountToDays(n, nextUnit, startDate)) : '');
+  };
+  const step = (delta: number) => {
+    const n = Number.parseInt(amount, 10);
+    applyAmount(String(Math.max(1, (Number.isFinite(n) ? n : 0) + delta)), unit);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <p className="text-[13px] font-bold text-gray-800">Por quanto tempo você acha que esse pacote vai durar?</p>
+        <p className="mt-0.5 text-[12px] leading-snug text-slate-500">É um palpite seu — você muda quando quiser.</p>
+      </div>
+
+      {!byDate ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-label="Menos um" onClick={() => step(-1)}
+              className="h-11 w-11 shrink-0 rounded-xl border border-gray-200 bg-white text-[20px] font-black text-gray-700 active:scale-[0.96]">−</button>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={amount}
+              onChange={(e) => applyAmount(e.target.value, unit)}
+              placeholder="Ex: 2"
+              aria-label="Quanto tempo dura"
+              className="h-11 w-16 shrink-0 rounded-xl border border-gray-200 bg-white text-center text-[18px] font-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+            <button type="button" aria-label="Mais um" onClick={() => step(1)}
+              className="h-11 w-11 shrink-0 rounded-xl border border-gray-200 bg-white text-[20px] font-black text-gray-700 active:scale-[0.96]">+</button>
+            <div className="flex w-full rounded-xl border border-gray-200 bg-gray-50 p-0.5" role="group" aria-label="Unidade">
+              {(['dias', 'semanas', 'meses'] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  aria-pressed={unit === u}
+                  onClick={() => { setUnit(u); applyAmount(amount, u); }}
+                  className={`min-h-[40px] flex-1 rounded-[10px] px-1 text-[13px] font-semibold transition-all ${
+                    unit === u ? 'bg-white text-amber-900 shadow-sm' : 'text-gray-500'
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="button" onClick={() => setByDate(true)} className="text-[13px] font-semibold text-[#0056D2] hover:underline">
+            Prefiro escolher o dia no calendário
+          </button>
+        </>
+      ) : (
+        <>
+          <DateField
+            value={endISO}
+            min={addDays(startDate, 1)}
+            placeholder="Escolher o dia"
+            onChange={(iso) => {
+              const diff = iso ? isoDiffDays(startDate, iso) : 0;
+              onChange(diff > 0 ? String(diff) : '');
+            }}
+            inputClassName="w-full border border-gray-200 rounded-xl px-3 py-2.5 pr-10 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
+          />
+          <button type="button" onClick={() => setByDate(false)} className="text-[13px] font-semibold text-[#0056D2] hover:underline">
+            Prefiro dizer quanto tempo dura
+          </button>
+        </>
+      )}
+
+      <p className="text-[12.5px] leading-snug text-slate-600" aria-live="polite">
+        {endLabel
+          ? <>Vamos considerar que acaba por volta de <strong className="text-slate-800">{endLabel}</strong> e avisar antes.</>
+          : <>Não sabe agora? Pode deixar em branco: guardamos a ração e ainda não avisamos. Você define depois em &ldquo;Editar duração&rdquo;.</>}
+      </p>
+    </div>
+  );
+}
 
 function addDays(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -385,9 +490,6 @@ export function FoodControlTab({
   // (Buscar produto / Não encontrei / Escanear) sai e a tela fica só com o controle; "‹ Voltar" a reabre.
   // Data de início: no modo rápido vira uma linha ("Começa em… · alterar"); o campo só abre se o tutor quiser trocar.
   const [quickDateOpen, setQuickDateOpen] = useState(false);
-  // Cadastro rápido: o tutor tocou em "Ainda não sei" / "Outro prazo" (só muda o destaque e o campo numérico).
-  const [quickDurationUnknown, setQuickDurationUnknown] = useState(false);
-  const [quickDurationCustom, setQuickDurationCustom] = useState(false);
   const hideSearch = (itemId: string) => setSearchOverrideIds((ids) => {
     if (!ids.has(itemId)) return ids;
     const next = new Set(ids); next.delete(itemId); return next;
@@ -1297,71 +1399,11 @@ export function FoodControlTab({
                     <div className={`grid gap-2 ${isQuickSetup ? 'grid-cols-1' : 'grid-cols-2'}`}>
                       <div>
                         {isQuickSetup ? (
-                          <>
-                            <label className="block text-xs font-semibold text-gray-600 mb-0.5">
-                              Mais ou menos quanto tempo esse pacote dura?
-                            </label>
-                            <p className="mb-1.5 text-[12px] leading-snug text-slate-500">Pode ser um palpite. Você ajusta quando quiser.</p>
-                            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Duração do pacote">
-                              {QUICK_DURATION_CHOICES.map((choice) => {
-                                const active = !quickDurationCustom && !quickDurationUnknown && item.durationDays === String(choice.days);
-                                return (
-                                  <button
-                                    key={choice.days}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() => {
-                                      setQuickDurationUnknown(false);
-                                      setQuickDurationCustom(false);
-                                      updateItem(item.id, (current) => ({ ...current, durationDays: String(choice.days) }));
-                                    }}
-                                    className={`min-h-[40px] rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-all ${
-                                      active ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                                    }`}
-                                  >
-                                    {choice.label}
-                                  </button>
-                                );
-                              })}
-                              <button
-                                type="button"
-                                aria-pressed={quickDurationCustom}
-                                onClick={() => { setQuickDurationUnknown(false); setQuickDurationCustom(true); }}
-                                className={`min-h-[40px] rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-all ${
-                                  quickDurationCustom ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                                }`}
-                              >
-                                Outro prazo
-                              </button>
-                              <button
-                                type="button"
-                                aria-pressed={quickDurationUnknown}
-                                onClick={() => {
-                                  setQuickDurationUnknown(true);
-                                  setQuickDurationCustom(false);
-                                  updateItem(item.id, (current) => ({ ...current, durationDays: '' }));
-                                }}
-                                className={`min-h-[40px] rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-all ${
-                                  quickDurationUnknown ? 'border-slate-400 bg-slate-100 text-slate-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                                }`}
-                              >
-                                Ainda não sei
-                              </button>
-                            </div>
-                            {quickDurationCustom && (
-                              <input
-                                type="number"
-                                min={1}
-                                step={1}
-                                inputMode="numeric"
-                                value={item.durationDays}
-                                onChange={e => updateItem(item.id, (current) => ({ ...current, durationDays: e.target.value }))}
-                                placeholder="Ex: 30"
-                                aria-label="Duração em dias"
-                                className="mt-2 w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-amber-300 bg-white"
-                              />
-                            )}
-                          </>
+                          <QuickDurationPicker
+                            startDate={item.startDate || localTodayISO()}
+                            durationDays={item.durationDays}
+                            onChange={(days) => updateItem(item.id, (current) => ({ ...current, durationDays: days }))}
+                          />
                         ) : (
                           <>
                             <label className="block text-xs font-semibold text-gray-600 mb-1">Duração (dias)</label>
@@ -1402,17 +1444,12 @@ export function FoodControlTab({
                     </p>
                   )}
 
-                  {item.isPrimary && item.trackingMethod === 'duration' && itemMetrics.days != null && (
+                  {!isQuickSetup && item.isPrimary && item.trackingMethod === 'duration' && itemMetrics.days != null && (
                     <p className="text-[11px] font-medium text-amber-700 px-1">
                       ⏳ O sistema vai usar {itemMetrics.days} dias para programar o próximo lembrete de reposição.
                     </p>
                   )}
 
-                  {isQuickSetup && item.isPrimary && item.trackingMethod === 'duration' && itemMetrics.days == null && (
-                    <p className="text-[12px] leading-snug text-slate-500 px-1">
-                      Sem prazo, guardamos a ração e ainda não avisamos a hora de comprar. Você define depois em &ldquo;Editar duração&rdquo;.
-                    </p>
-                  )}
 
                   {!item.isPrimary && itemMetrics.days != null && (
                     <div className="text-xs text-slate-500">
