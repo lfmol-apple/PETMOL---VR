@@ -379,7 +379,7 @@ export const passeioTransporteGuides: Guide[] = [
     summary:
       'O kit de carro é um conjunto pequeno que fica sempre pronto: cinto de segurança ou caixa, pote dobrável e garrafa de água, ração em pote hermético, sacos e tapetes de higiene, toalha, manta com cheiro de casa e um brinquedo. Montado uma vez, você só repõe consumíveis antes de sair.',
     publishedAt: '2026-08-30',
-    updatedAt: '2026-08-30',
+    updatedAt: '2027-01-02',
     readingTimeMinutes: 5,
     blocks: [
       {
@@ -393,7 +393,7 @@ export const passeioTransporteGuides: Guide[] = [
       { type: 'h2', text: 'Segurança no carro (o item que não é opcional)', id: 'seguranca' },
       {
         type: 'p',
-        text: 'Cão solto no carro é risco para todos. Numa freada a 60 km/h, um cão de 15 kg é projetado para a frente com força equivalente a mais de 400 kg — o suficiente para ferir gravemente o cão e quem está no banco da frente. As duas formas seguras de transportar são: cinto de segurança para pet preso ao peitoral, ou caixa rígida presa.',
+        text: 'Cão solto no carro é risco para todos: numa freada brusca ou numa batida, ele é projetado para a frente e pode se ferir e ferir quem está no carro. As duas formas seguras de transportar são: cinto de segurança para pet preso ao peitoral, ou caixa rígida presa.',
       },
       {
         type: 'ul',

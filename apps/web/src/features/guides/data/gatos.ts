@@ -10,7 +10,7 @@ export const gatosGuides: Guide[] = [
     summary:
       'Comece pela tabela de porção da embalagem, pelo peso do gato, e some todas as refeições do dia. Ela é uma referência: as necessidades de cada gato podem variar bastante, e a castração pode aumentar o apetite e reduzir a necessidade de energia. Por isso, pese a porção, observe a condição corporal e combine com o veterinário qualquer ajuste, principalmente para filhotes, gatos castrados ou com peso fora do ideal.',
     publishedAt: '2026-11-20',
-    updatedAt: '2026-11-20',
+    updatedAt: '2027-01-02',
     readingTimeMinutes: 6,
     blocks: [
       {
@@ -25,7 +25,7 @@ export const gatosGuides: Guide[] = [
       {
         type: 'callout',
         tone: 'info',
-        text: 'Verificado em fonte: as diretrizes de avaliação nutricional da WSAVA tratam a recomendação da embalagem como ponto de partida, porque as necessidades de energia podem variar em até 50% para mais ou para menos em gatos. Por isso a tabela sozinha não é a resposta final para o seu gato.',
+        text: 'As diretrizes de avaliação nutricional da WSAVA tratam a recomendação da embalagem como ponto de partida, porque a necessidade de energia varia de um gato para outro. Por isso a tabela sozinha não é a resposta final para o seu gato.',
       },
       { type: 'h2', text: 'Como pesar e acompanhar', id: 'pesar' },
       {

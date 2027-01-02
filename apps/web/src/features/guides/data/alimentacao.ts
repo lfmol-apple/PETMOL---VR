@@ -152,7 +152,7 @@ export const alimentacaoGuides: Guide[] = [
     summary:
       'A duração de um saco de ração é o peso dele em gramas dividido pelo consumo diário em gramas. Um saco de 7,5 kg com 200 g por dia dura cerca de 37 dias. Saber esse número evita ficar sem ração no fim de semana e ajuda a comprar o tamanho certo.',
     publishedAt: '2026-08-30',
-    updatedAt: '2026-11-20',
+    updatedAt: '2027-01-02',
     readingTimeMinutes: 4,
     blocks: [
       {
@@ -187,7 +187,7 @@ export const alimentacaoGuides: Guide[] = [
       { type: 'h2', text: 'Por que o tamanho do saco importa', id: 'tamanho-saco' },
       {
         type: 'p',
-        text: 'Sacos grandes costumam ter preço por quilo menor, então parece sempre vantajoso comprar o maior. Mas depois de aberta, a maioria das rações recomenda consumo em até 4 a 6 semanas — a gordura da fórmula oxida em contato com o ar e o cão pode passar a recusar. Se um saco de 15 kg vai levar dois meses para acabar na casa de um cão pequeno, parte dele vai ser consumida já sem frescor. Para cães pequenos, o "desconto" do saco grande pode virar desperdício.',
+        text: 'Sacos grandes costumam ter preço por quilo menor, então parece sempre vantajoso comprar o maior. Mas depois de aberta, é comum fabricantes orientarem o consumo em algumas semanas (4 a 6 é o prazo mais citado; o certo é o da embalagem da sua ração) — a gordura da fórmula oxida em contato com o ar e o cão pode passar a recusar. Se um saco de 15 kg vai levar dois meses para acabar na casa de um cão pequeno, parte dele vai ser consumida já sem frescor. Para cães pequenos, o "desconto" do saco grande pode virar desperdício.',
       },
       {
         type: 'table',
@@ -283,6 +283,11 @@ export const alimentacaoGuides: Guide[] = [
         publisher: 'FDA — U.S. Food and Drug Administration',
         url: 'https://www.fda.gov/animal-veterinary/animal-health-literacy/proper-storage-pet-food-treats',
       },
+      {
+        label: 'How long does dry dog food last? (prazo após aberto: "até 6 semanas", orientação do fabricante)',
+        publisher: 'Eukanuba (fabricante — citado só para esta especificação)',
+        url: 'https://eukanuba.eu/dog/dog-advisor/nutrition/how-long-does-dry-dog-food-last',
+      },
     ],
     relatedSlugs: ['quanto-custa-alimentar-cachorro-por-mes', 'como-escolher-racao-ideal-cachorro', 'comparar-racoes-custo-diario'],
     vetContext: true,
@@ -297,7 +302,7 @@ export const alimentacaoGuides: Guide[] = [
     summary:
       'O custo mensal de ração é o preço por quilo multiplicado pelo consumo diário em quilos, multiplicado por 30. Para um cão médio comendo 250 g por dia de uma ração de R$ 25/kg, dá cerca de R$ 187 por mês só de ração. Petisco, antiparasitário e higiene entram por fora.',
     publishedAt: '2026-08-30',
-    updatedAt: '2026-08-30',
+    updatedAt: '2027-01-02',
     readingTimeMinutes: 6,
     blocks: [
       {
@@ -339,7 +344,7 @@ export const alimentacaoGuides: Guide[] = [
         type: 'ul',
         items: [
           'Antiparasitário (pulgas, carrapatos, vermífugo): costuma ser mensal ou a cada poucos meses, e some no cálculo se você só pensa em ração.',
-          'Petiscos e ossos: fáceis de subestimar. Se usados no adestramento ou "porque ele pede", podem representar 10 a 20% a mais no gasto de alimentação.',
+          'Petiscos e ossos: fáceis de subestimar. Se usados no adestramento ou "porque ele pede", podem pesar no gasto de alimentação e são fáceis de subestimar.',
           'Higiene: tapete higiênico, sacos para passeio, shampoo, banho.',
           'Vacinas anuais e consulta de rotina: gasto anual que, dividido por 12, entra no mês.',
           'Imprevistos de saúde: não dá para prever, mas dá para reservar um valor todo mês.',
@@ -440,7 +445,7 @@ export const alimentacaoGuides: Guide[] = [
         type: 'ul',
         items: [
           'Cão muito ativo (corre solto todo dia, faz esporte canino, trabalha): pode precisar de 20% a 40% a mais.',
-          'Cão de apartamento com passeios curtos, cão idoso, cão castrado com tendência a engordar: costuma precisar de 10% a 20% a menos.',
+          'Cão de apartamento com passeios curtos, cão idoso, cão castrado com tendência a engordar: costuma precisar de menos do que a tabela indica; o veterinário define quanto.',
           'Filhote em crescimento: usa tabela própria de filhote, que muda conforme ele ganha peso — reajuste mensal.',
           'Fêmea gestante ou lactante: a necessidade sobe muito e é orientada pelo veterinário.',
         ],
@@ -503,7 +508,7 @@ export const alimentacaoGuides: Guide[] = [
       {
         type: 'callout',
         tone: 'vet',
-        text: 'Verificado em fonte: a embalagem é só o ponto de partida. As diretrizes de avaliação nutricional da WSAVA dizem que as necessidades de energia podem variar em até 30% para mais ou para menos em cães. Depende do veterinário: o plano de crescimento do filhote, a escolha da ração e o momento da troca.',
+        text: 'A embalagem é só o ponto de partida: a necessidade de energia varia de um cão para outro, e a avaliação nutricional da WSAVA trata a tabela da embalagem como referência inicial. Depende do veterinário: o plano de crescimento do filhote, a escolha da ração e o momento da troca.',
       },
       { type: 'h2', text: 'Por peso: use a linha certa da tabela da sua ração', id: 'por-porte' },
       {
@@ -654,7 +659,7 @@ export const alimentacaoGuides: Guide[] = [
       { type: 'h2', text: 'Quanto tempo depois de aberta', id: 'prazo' },
       {
         type: 'p',
-        text: 'A recomendação geral é consumir a ração seca em até 4 a 6 semanas depois de aberto o saco, guardada corretamente. Depois disso, mesmo sem estar "vencida" pela data impressa, ela já perdeu parte das vitaminas e do sabor. Anote a data de abertura no próprio saco com caneta — é a forma mais simples de não perder a conta.',
+        text: 'Uma orientação comum de fabricantes é consumir a ração seca em até cerca de 4 a 6 semanas depois de aberto o saco, guardada corretamente (o prazo certo é o que consta na embalagem da sua ração). Depois disso, mesmo sem estar "vencida" pela data impressa, ela já perdeu parte das vitaminas e do sabor. Anote a data de abertura no próprio saco com caneta — é a forma mais simples de não perder a conta.',
       },
       {
         type: 'links',
