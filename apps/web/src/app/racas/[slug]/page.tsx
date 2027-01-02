@@ -67,13 +67,21 @@ export default async function RacaPage({ params }: Props) {
 
       {parecidas.length > 0 && (
         <nav aria-label="Outras raças" className="mt-6">
-          <h2 className="text-xl font-black text-slate-900">Outras raças</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {parecidas.map((r) => (
-              <li key={r.slug}><Link href={`/racas/${r.slug}`} className="inline-block rounded-full border border-blue-100 bg-white px-4 py-2 text-[14px] font-bold text-slate-800">{r.nome}</Link></li>
-            ))}
-            <li><Link href="/racas" className="inline-block rounded-full px-4 py-2 text-[14px] font-bold text-blue-700 underline">Ver todas</Link></li>
-          </ul>
+          {([['porte', 'Raças de porte parecido'], ['alfabetica', 'Outras raças']] as const).map(([motivo, titulo]) => {
+            const lista = parecidas.filter((p) => p.motivo === motivo);
+            if (lista.length === 0) return null;
+            return (
+              <div key={motivo} className="mt-2">
+                <h2 className="text-xl font-black text-slate-900">{titulo}</h2>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {lista.map(({ breed }) => (
+                    <li key={breed.slug}><Link href={`/racas/${breed.slug}`} className="inline-block rounded-full border border-blue-100 bg-white px-4 py-2 text-[14px] font-bold text-slate-800">{breed.nome}</Link></li>
+                  ))}
+                  {motivo === 'alfabetica' && <li><Link href="/racas" className="inline-block rounded-full px-4 py-2 text-[14px] font-bold text-blue-700 underline">Ver todas</Link></li>}
+                </ul>
+              </div>
+            );
+          })}
           {raca.especie !== 'gato' && (
             <p className="mt-3 text-[14px]"><Link href="/nomes-para-cachorro" className="font-bold text-blue-700 underline">Procurando um nome para o seu cachorro?</Link></p>
           )}

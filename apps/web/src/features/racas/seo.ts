@@ -24,16 +24,40 @@ export function racaMetadata(raca: Raca): Metadata {
   };
 }
 
-/** Raças vizinhas (mesma espécie, ordem alfabética, circular). Determinístico: o mesmo build gera os mesmos links. */
-export function relatedBreeds(slug: string, n = 4, all: Raca[] = TODAS): Raca[] {
+/** Altura média (cm) do padrão oficial, quando a raça tem altura publicada. Só números do próprio padrão: nada é inventado. */
+export function alturaCm(r: Raca): number | null {
+  const m = r.medidas.find(([rotulo]) => /^altura/i.test(rotulo) && !/f[eê]mea/i.test(rotulo)) ?? r.medidas.find(([rotulo]) => /^altura/i.test(rotulo));
+  if (!m) return null;
+  const nums = (m[1].match(/\d+(?:[.,]\d+)?/g) ?? []).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 5 && x < 120);
+  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+}
+
+export interface RelatedBreed { breed: Raca; motivo: 'porte' | 'alfabetica' }
+
+/**
+ * Links entre raças (determinístico). Para quem a raça tem altura no padrão oficial: as 3 raças da mesma espécie com
+ * altura mais próxima (motivo 'porte'). Sempre + 1 vizinha alfabética da mesma espécie (motivo 'alfabetica'), que também
+ * garante que toda raça — com ou sem dado de altura — receba ao menos 1 link de entrada. Sem altura (gatos e 27% dos cães):
+ * 4 vizinhas alfabéticas. Relevância só onde existe dado; onde não existe, não fingimos.
+ */
+export function relatedBreeds(slug: string, n = 4, all: Raca[] = TODAS): RelatedBreed[] {
   const self = all.find((r) => r.slug === slug);
   if (!self) return [];
   const same = all.filter((r) => (r.especie ?? 'cao') === (self.especie ?? 'cao'));
   const i = same.findIndex((r) => r.slug === slug);
-  const out: Raca[] = [];
-  for (let k = 1; out.length < Math.min(n, same.length - 1); k++) {
+  const out: RelatedBreed[] = [];
+  const has = (s: string) => out.some((x) => x.breed.slug === s);
+  const h = alturaCm(self);
+  if (h !== null) {
+    same
+      .filter((r) => r.slug !== slug && alturaCm(r) !== null)
+      .sort((a, b) => Math.abs((alturaCm(a) as number) - h) - Math.abs((alturaCm(b) as number) - h) || a.nome.localeCompare(b.nome, 'pt-BR'))
+      .slice(0, n - 1)
+      .forEach((breed) => out.push({ breed, motivo: 'porte' }));
+  }
+  for (let k = 1; out.length < Math.min(n, same.length - 1) && k <= same.length; k++) {
     const next = same[(i + k) % same.length];
-    if (next.slug !== slug) out.push(next);
+    if (next.slug !== slug && !has(next.slug)) out.push({ breed: next, motivo: 'alfabetica' });
   }
   return out;
 }
