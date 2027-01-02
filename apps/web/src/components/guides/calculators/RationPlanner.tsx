@@ -405,7 +405,7 @@ export function RationPlanner() {
       </div>
 
       <p className="text-[11px] leading-relaxed text-slate-500">
-        Ferramenta informativa. Os números ficam só no seu aparelho: nada é enviado nem guardado. O PETMOL não define quanto o seu pet deve comer; use a tabela da embalagem ou a orientação do veterinário.
+        Ferramenta informativa. Os valores que você digita ficam só no seu aparelho: não são enviados nem guardados. O PETMOL não define quanto o seu pet deve comer; use a tabela da embalagem ou a orientação do veterinário.
       </p>
     </form>
   );
