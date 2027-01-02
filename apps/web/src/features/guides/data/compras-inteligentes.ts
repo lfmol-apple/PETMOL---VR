@@ -115,7 +115,7 @@ export const comprasInteligentesGuides: Guide[] = [
     summary:
       'O item mais barato quase nunca é o mais econômico. O que reduz o gasto no ano é comparar custo por uso, acertar o tamanho da embalagem, aproveitar recompra programada e não trocar de produto por impulso. O menor preço isolado costuma custar mais no fim.',
     publishedAt: '2026-08-30',
-    updatedAt: '2026-08-30',
+    updatedAt: '2027-01-02',
     readingTimeMinutes: 7,
     blocks: [
       {
@@ -139,7 +139,7 @@ export const comprasInteligentesGuides: Guide[] = [
       { type: 'h2', text: '2. Acerte o tamanho da embalagem', id: 'tamanho' },
       {
         type: 'p',
-        text: 'Embalagens grandes têm preço por unidade menor, mas só valem a pena se você consome antes de perder qualidade ou validade. Ração aberta rende bem por 4 a 6 semanas. Shampoo, antiparasitário e outros itens com validade também estragam. Comprar grande "porque compensa" e jogar metade fora é o desperdício mais comum.',
+        text: 'Embalagens grandes têm preço por unidade menor, mas só valem a pena se você consome antes de perder qualidade ou validade. Ração aberta perde frescor com o tempo: o prazo comum citado é de algumas semanas (confira a embalagem). Shampoo, antiparasitário e outros itens com validade também estragam. Comprar grande "porque compensa" e jogar metade fora é o desperdício mais comum.',
       },
       {
         type: 'callout',
