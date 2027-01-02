@@ -1,5 +1,5 @@
 import type { GuideToolId } from '@/features/guides';
-import { RationBagDuration } from './RationBagDuration';
+import { RationPlanner } from './RationPlanner';
 import { RationMonthlyCost } from './RationMonthlyCost';
 import { RationCompare } from './RationCompare';
 
@@ -11,7 +11,7 @@ import { RationCompare } from './RationCompare';
 export function GuideTool({ tool }: { tool: GuideToolId }) {
   switch (tool) {
     case 'duracao-saco-racao':
-      return <RationBagDuration />;
+      return <RationPlanner />;
     case 'custo-mensal-racao':
       return <RationMonthlyCost />;
     case 'comparar-racoes-custo-diario':
