@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { WebInstallStrip } from '@/components/guides/WebInstallStrip';
 import { getRaca, padraoUrl, TODAS } from '@/features/racas/data';
+import { breadcrumbJsonLd, guidesForBreed, racaMetadata, relatedBreeds } from '@/features/racas/seo';
+import { getGuideBySlug } from '@/features/guides';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -12,14 +14,17 @@ export const generateStaticParams = () => TODAS.map((r) => ({ slug: r.slug }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const raca = getRaca((await params).slug);
   if (!raca) return {};
-  return { title: `${raca.titulo} | PETMOL`, description: raca.descricao, itunes: { appId: '6809570555' } };
+  return racaMetadata(raca);
 }
 
 export default async function RacaPage({ params }: Props) {
   const raca = getRaca((await params).slug);
   if (!raca) notFound();
+  const guias = guidesForBreed(raca).map((g) => getGuideBySlug(g)).filter((g): g is NonNullable<typeof g> => Boolean(g));
+  const parecidas = relatedBreeds(raca.slug);
   return (
     <main className="mx-auto max-w-xl px-4 py-6 text-slate-800">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd(raca)) }} />
       <Link href="/racas" className="text-[13px] font-black uppercase tracking-wide text-blue-700">{raca.especie === 'gato' ? 'Raças de gato' : 'Raças'}</Link>
       <h1 className="mt-1 text-3xl font-black leading-tight text-slate-950">{raca.titulo}</h1>
 
@@ -48,6 +53,40 @@ export default async function RacaPage({ params }: Props) {
       <Link href="/guias/quanto-tempo-dura-saco-de-racao" className="mt-7 block rounded-2xl bg-blue-600 px-5 py-4 text-center font-black text-white">
         Calcular quanto dura o saco de ração
       </Link>
+
+      {guias.length > 0 && (
+        <nav aria-label="Guias relacionados" className="mt-8">
+          <h2 className="text-xl font-black text-slate-900">Guias para quem cuida de {raca.especie === 'gato' ? 'gato' : 'cachorro'}</h2>
+          <ul className="mt-2 space-y-2">
+            {guias.map((g) => (
+              <li key={g.slug}><Link href={`/guias/${g.slug}`} className="block rounded-xl border border-blue-100 bg-white px-4 py-3 text-[15px] font-bold text-blue-700">{g.title}</Link></li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      {parecidas.length > 0 && (
+        <nav aria-label="Outras raças" className="mt-6">
+          {([['porte', 'Raças de porte parecido'], ['alfabetica', 'Outras raças']] as const).map(([motivo, titulo]) => {
+            const lista = parecidas.filter((p) => p.motivo === motivo);
+            if (lista.length === 0) return null;
+            return (
+              <div key={motivo} className="mt-2">
+                <h2 className="text-xl font-black text-slate-900">{titulo}</h2>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {lista.map(({ breed }) => (
+                    <li key={breed.slug}><Link href={`/racas/${breed.slug}`} className="inline-block rounded-full border border-blue-100 bg-white px-4 py-2 text-[14px] font-bold text-slate-800">{breed.nome}</Link></li>
+                  ))}
+                  {motivo === 'alfabetica' && <li><Link href="/racas" className="inline-block rounded-full px-4 py-2 text-[14px] font-bold text-blue-700 underline">Ver todas</Link></li>}
+                </ul>
+              </div>
+            );
+          })}
+          {raca.especie !== 'gato' && (
+            <p className="mt-3 text-[14px]"><Link href="/nomes-para-cachorro" className="font-bold text-blue-700 underline">Procurando um nome para o seu cachorro?</Link></p>
+          )}
+        </nav>
+      )}
 
       <p className="mt-8 text-[12px] leading-relaxed text-slate-500">
         {raca.fonte && (<>Fonte: <a className="underline" href={raca.fonte.url}>{raca.fonte.nome}</a>, resumido em português. </>)}

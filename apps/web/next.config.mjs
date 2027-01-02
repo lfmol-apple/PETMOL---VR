@@ -18,6 +18,13 @@ const nextConfig = {
   // ci.yml, job "package") — precisa existir em tempo de `next build`, não
   // é lido em runtime.
   deploymentId: process.env.NEXT_DEPLOYMENT_ID,
+  // SEO: no Next 15.5 o metadata assíncrono (generateMetadata) é "streamed" — título, descrição, canonical e og:*
+  // saem no <body> para todo user-agent que não esteja nesta lista (hoje só Bingbot, crawlers de preview de link etc.;
+  // o Googlebot NÃO está). O Search Console mostrava `userCanonical` vazio nos guias por causa disso. Com a regex
+  // abaixo TODO user-agent recebe os metadados no <head>, bloqueando o início da resposta até eles resolverem. Como as
+  // páginas públicas (guias, raças) são estáticas (SSG), os metadados já estão resolvidos em build e o custo medido é
+  // nulo. Reversão: apagar esta propriedade.
+  htmlLimitedBots: /.*/,
   // Disable static page generation for dynamic routes
   experimental: {
     // This helps with monorepo React issues

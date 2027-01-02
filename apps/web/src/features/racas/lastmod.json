@@ -1,0 +1,482 @@
+{
+ "affenpinscher": {
+  "hash": "a0e9dfc50291",
+  "date": "2026-12-20"
+ },
+ "airedale-terrier": {
+  "hash": "a04ee58ccd0b",
+  "date": "2026-12-20"
+ },
+ "akita": {
+  "hash": "ddfa002a9338",
+  "date": "2026-12-20"
+ },
+ "akita-americano": {
+  "hash": "10a394006156",
+  "date": "2026-12-20"
+ },
+ "american-bully": {
+  "hash": "3c6d272b826b",
+  "date": "2026-12-20"
+ },
+ "pit-bull": {
+  "hash": "8da5f88a2be7",
+  "date": "2026-12-20"
+ },
+ "american-staffordshire-terrier": {
+  "hash": "2933d17eaadb",
+  "date": "2026-12-20"
+ },
+ "australian-cattle-dog": {
+  "hash": "dd34f2a7c60d",
+  "date": "2026-12-20"
+ },
+ "basenji": {
+  "hash": "2143952aa95b",
+  "date": "2026-12-20"
+ },
+ "basset-hound": {
+  "hash": "62f826b360c7",
+  "date": "2026-12-20"
+ },
+ "beagle": {
+  "hash": "f1a438819951",
+  "date": "2026-12-20"
+ },
+ "bearded-collie": {
+  "hash": "9a115a3ef333",
+  "date": "2026-12-20"
+ },
+ "bichon-frise": {
+  "hash": "013285219f75",
+  "date": "2026-12-20"
+ },
+ "bloodhound": {
+  "hash": "e093e2b479e7",
+  "date": "2026-12-20"
+ },
+ "boiadeiro-bernes": {
+  "hash": "c860bff4cb79",
+  "date": "2026-12-20"
+ },
+ "border-collie": {
+  "hash": "1e9be47c05c1",
+  "date": "2026-12-20"
+ },
+ "border-terrier": {
+  "hash": "9924196a983e",
+  "date": "2026-12-20"
+ },
+ "boston-terrier": {
+  "hash": "2416197722b9",
+  "date": "2026-12-20"
+ },
+ "boxer": {
+  "hash": "7fd1a977304c",
+  "date": "2026-12-20"
+ },
+ "braco-alemao": {
+  "hash": "5a5aba4113fc",
+  "date": "2026-12-20"
+ },
+ "buldogue-americano": {
+  "hash": "7f9777af6647",
+  "date": "2026-12-20"
+ },
+ "buldogue-frances": {
+  "hash": "59d8585efe66",
+  "date": "2026-12-20"
+ },
+ "buldogue-ingles": {
+  "hash": "e926bfa90ffd",
+  "date": "2026-12-20"
+ },
+ "bull-terrier": {
+  "hash": "879fd6801257",
+  "date": "2026-12-20"
+ },
+ "cane-corso": {
+  "hash": "ce3013148f3e",
+  "date": "2026-12-20"
+ },
+ "cavalier-king-charles-spaniel": {
+  "hash": "7a66d3077676",
+  "date": "2026-12-20"
+ },
+ "chihuahua": {
+  "hash": "6e21583a7736",
+  "date": "2026-12-20"
+ },
+ "chow-chow": {
+  "hash": "3e69c3529374",
+  "date": "2026-12-20"
+ },
+ "cocker-spaniel-americano": {
+  "hash": "4d7526353f50",
+  "date": "2026-12-20"
+ },
+ "cocker-spaniel-ingles": {
+  "hash": "1293b8195568",
+  "date": "2026-12-20"
+ },
+ "collie-pelo-curto": {
+  "hash": "baea93eb2b9e",
+  "date": "2026-12-20"
+ },
+ "collie-pelo-longo": {
+  "hash": "c7c57e3d6d8f",
+  "date": "2026-12-20"
+ },
+ "dachshund": {
+  "hash": "fa5e8154aabc",
+  "date": "2026-12-20"
+ },
+ "dalmata": {
+  "hash": "cbc8312428bf",
+  "date": "2026-12-20"
+ },
+ "dobermann": {
+  "hash": "10428d18b526",
+  "date": "2026-12-20"
+ },
+ "dogue-alemao": {
+  "hash": "d99261b5cf32",
+  "date": "2026-12-20"
+ },
+ "dogue-de-bordeaux": {
+  "hash": "096a9edb3ba0",
+  "date": "2026-12-20"
+ },
+ "fila-brasileiro": {
+  "hash": "9aecd0178b8f",
+  "date": "2026-12-20"
+ },
+ "fox-terrier": {
+  "hash": "88226060ac9d",
+  "date": "2026-12-20"
+ },
+ "galgo-espanhol": {
+  "hash": "bf02f9deb275",
+  "date": "2026-12-20"
+ },
+ "golden-retriever": {
+  "hash": "b430f08ff2a8",
+  "date": "2026-12-20"
+ },
+ "greyhound": {
+  "hash": "c1eb46c5b12f",
+  "date": "2026-12-20"
+ },
+ "husky-siberiano": {
+  "hash": "a052e91cc8ab",
+  "date": "2026-12-20"
+ },
+ "jack-russell-terrier": {
+  "hash": "4b25e7babe15",
+  "date": "2026-12-20"
+ },
+ "labrador": {
+  "hash": "4e88c4f01afe",
+  "date": "2026-12-20"
+ },
+ "lhasa-apso": {
+  "hash": "d5a04ab96bdd",
+  "date": "2026-12-20"
+ },
+ "malamute-do-alasca": {
+  "hash": "2128d22e727f",
+  "date": "2026-12-20"
+ },
+ "maltes": {
+  "hash": "040f121a2641",
+  "date": "2026-12-20"
+ },
+ "mastiff": {
+  "hash": "77f888ed1830",
+  "date": "2026-12-20"
+ },
+ "mastiff-tibetano": {
+  "hash": "13b477689044",
+  "date": "2026-12-20"
+ },
+ "mastim-napolitano": {
+  "hash": "bbba53ed5dcf",
+  "date": "2026-12-20"
+ },
+ "old-english-sheepdog": {
+  "hash": "0f15fbac5ebb",
+  "date": "2026-12-20"
+ },
+ "papillon": {
+  "hash": "077ef477e4da",
+  "date": "2026-12-20"
+ },
+ "pastor-alemao": {
+  "hash": "3dcedbe417fb",
+  "date": "2026-12-20"
+ },
+ "pastor-australiano": {
+  "hash": "d2ed88573094",
+  "date": "2026-12-20"
+ },
+ "pastor-belga": {
+  "hash": "e289df37da1e",
+  "date": "2026-12-20"
+ },
+ "pastor-maremano": {
+  "hash": "148039b4b0f7",
+  "date": "2026-12-20"
+ },
+ "pequines": {
+  "hash": "79842f86a798",
+  "date": "2026-12-20"
+ },
+ "pinscher": {
+  "hash": "ff5f60ea3ed4",
+  "date": "2026-12-20"
+ },
+ "pointer-ingles": {
+  "hash": "5c9767446199",
+  "date": "2026-12-20"
+ },
+ "poodle": {
+  "hash": "4bb7a8a9ad3d",
+  "date": "2026-12-20"
+ },
+ "pug": {
+  "hash": "852f5ce3a9f9",
+  "date": "2026-12-20"
+ },
+ "rottweiler": {
+  "hash": "5d09aff0208a",
+  "date": "2026-12-20"
+ },
+ "saluki": {
+  "hash": "de56ddf18bba",
+  "date": "2026-12-20"
+ },
+ "samoieda": {
+  "hash": "9585ca37beb8",
+  "date": "2026-12-20"
+ },
+ "sao-bernardo": {
+  "hash": "4ee326a17673",
+  "date": "2026-12-20"
+ },
+ "schnauzer": {
+  "hash": "edc3dc543b44",
+  "date": "2026-12-20"
+ },
+ "schnauzer-gigante": {
+  "hash": "e8285708a08b",
+  "date": "2026-12-20"
+ },
+ "schnauzer-miniatura": {
+  "hash": "b61402c0f93c",
+  "date": "2026-12-20"
+ },
+ "setter-ingles": {
+  "hash": "46baf70fba4f",
+  "date": "2026-12-20"
+ },
+ "setter-irlandes": {
+  "hash": "779d40f2f2b7",
+  "date": "2026-12-20"
+ },
+ "shar-pei": {
+  "hash": "2baee9c089df",
+  "date": "2026-12-20"
+ },
+ "shiba-inu": {
+  "hash": "c764b56c7203",
+  "date": "2026-12-20"
+ },
+ "shih-tzu": {
+  "hash": "39bdca58068b",
+  "date": "2026-12-20"
+ },
+ "spitz-alemao": {
+  "hash": "08d1db8dbcd4",
+  "date": "2026-12-20"
+ },
+ "spitz-japones": {
+  "hash": "75a471ac658a",
+  "date": "2026-12-20"
+ },
+ "staffordshire-bull-terrier": {
+  "hash": "66bb51ce3beb",
+  "date": "2026-12-20"
+ },
+ "terrier-brasileiro": {
+  "hash": "d4c40e1bb3c8",
+  "date": "2026-12-20"
+ },
+ "vira-lata": {
+  "hash": "e388bde4b2e3",
+  "date": "2026-12-20"
+ },
+ "vizsla": {
+  "hash": "b57db089683e",
+  "date": "2026-12-20"
+ },
+ "weimaraner": {
+  "hash": "5acf50388155",
+  "date": "2026-12-20"
+ },
+ "west-highland-white-terrier": {
+  "hash": "a6d6a3f3bdaf",
+  "date": "2026-12-20"
+ },
+ "whippet": {
+  "hash": "49d94ee952c6",
+  "date": "2026-12-20"
+ },
+ "yorkshire": {
+  "hash": "a43f0adc060d",
+  "date": "2026-12-20"
+ },
+ "gato-abyssinian": {
+  "hash": "5ba7a2d742ce",
+  "date": "2026-12-20"
+ },
+ "gato-american-curl": {
+  "hash": "b90dfe94ad78",
+  "date": "2026-12-20"
+ },
+ "gato-american-shorthair": {
+  "hash": "c371bb78a416",
+  "date": "2026-12-20"
+ },
+ "gato-balines": {
+  "hash": "f87ee18ea606",
+  "date": "2026-12-20"
+ },
+ "gato-bengal": {
+  "hash": "0d7144b27a7d",
+  "date": "2026-12-20"
+ },
+ "gato-birman": {
+  "hash": "8eac1c4d04a7",
+  "date": "2026-12-20"
+ },
+ "gato-bombaim": {
+  "hash": "c68a52e2521e",
+  "date": "2026-12-20"
+ },
+ "gato-british": {
+  "hash": "705baca9e2ea",
+  "date": "2026-12-20"
+ },
+ "gato-burmes": {
+  "hash": "501794d64929",
+  "date": "2026-12-20"
+ },
+ "gato-burmilla": {
+  "hash": "c8ca1fb5c4e7",
+  "date": "2026-12-20"
+ },
+ "gato-cornish-rex": {
+  "hash": "cf9d6952af5c",
+  "date": "2026-12-20"
+ },
+ "gato-devon-rex": {
+  "hash": "011c9e53e223",
+  "date": "2026-12-20"
+ },
+ "gato-exotico": {
+  "hash": "8e052451fa85",
+  "date": "2026-12-20"
+ },
+ "gato-himalaio": {
+  "hash": "02ec4c40ed9e",
+  "date": "2026-12-20"
+ },
+ "gato-korat": {
+  "hash": "4b5cace081aa",
+  "date": "2026-12-20"
+ },
+ "gato-laperm": {
+  "hash": "c3ae5ed95be9",
+  "date": "2026-12-20"
+ },
+ "gato-maine-coon": {
+  "hash": "34c38aaecce3",
+  "date": "2026-12-20"
+ },
+ "gato-manx": {
+  "hash": "9b72facfab82",
+  "date": "2026-12-20"
+ },
+ "gato-mau-egipcio": {
+  "hash": "2f16901c7d0b",
+  "date": "2026-12-20"
+ },
+ "gato-norwegian-forest-cat": {
+  "hash": "e5390e85525b",
+  "date": "2026-12-20"
+ },
+ "gato-ocicat": {
+  "hash": "75e15539dabd",
+  "date": "2026-12-20"
+ },
+ "gato-oriental-shorthair": {
+  "hash": "ca8557c5be0c",
+  "date": "2026-12-20"
+ },
+ "gato-persa": {
+  "hash": "e27bfdf43dda",
+  "date": "2026-12-20"
+ },
+ "gato-ragamuffin": {
+  "hash": "ef36d5507704",
+  "date": "2026-12-20"
+ },
+ "gato-ragdoll": {
+  "hash": "1abe52c00595",
+  "date": "2026-12-20"
+ },
+ "gato-russo-azul": {
+  "hash": "8429d59b1c71",
+  "date": "2026-12-20"
+ },
+ "gato-scottish-fold": {
+  "hash": "6eefb8b34eed",
+  "date": "2026-12-20"
+ },
+ "gato-selkirk-rex": {
+  "hash": "c8f0b86c1935",
+  "date": "2026-12-20"
+ },
+ "gato-siames": {
+  "hash": "8a8d0a696b3b",
+  "date": "2026-12-20"
+ },
+ "gato-siberiano": {
+  "hash": "66727cf990df",
+  "date": "2026-12-20"
+ },
+ "gato-singapura": {
+  "hash": "f048cfbbeb90",
+  "date": "2026-12-20"
+ },
+ "gato-somali": {
+  "hash": "a34af8b1bfbd",
+  "date": "2026-12-20"
+ },
+ "gato-sphynx": {
+  "hash": "d353ad0ddce0",
+  "date": "2026-12-20"
+ },
+ "gato-tonques": {
+  "hash": "e366f957759d",
+  "date": "2026-12-20"
+ },
+ "gato-turkish-angora": {
+  "hash": "daa26e48dd73",
+  "date": "2026-12-20"
+ },
+ "gato-turkish-van": {
+  "hash": "e81ea3244ee2",
+  "date": "2026-12-20"
+ }
+}
