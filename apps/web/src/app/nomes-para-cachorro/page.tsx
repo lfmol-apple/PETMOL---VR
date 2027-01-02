@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SITE_URL } from '@/lib/siteUrl';
 import { Gerador } from './Gerador';
 import { NOMES } from './nomes';
 
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
   title: 'Nomes para cachorro: sorteie o nome do seu filhote | PETMOL',
   description: 'Sorteie nomes para cachorro macho ou fêmea, mande no WhatsApp para a família votar e veja a lista completa.',
   itunes: { appId: '6809570555' },
+  alternates: { canonical: `${SITE_URL}/nomes-para-cachorro` },
 };
 
 export default function NomesPage() {

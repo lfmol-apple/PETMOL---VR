@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SITE_URL } from '@/lib/siteUrl';
 import { CAES, GATOS_RACAS } from '@/features/racas/data';
 
 export const metadata: Metadata = {
   title: 'Raças de cachorro e de gato | PETMOL',
   description: 'Tamanho, pelo e temperamento de cada raça de cachorro e de gato, com fontes.',
   itunes: { appId: '6809570555' },
+  alternates: { canonical: `${SITE_URL}/racas` },
 };
 
 export default function RacasPage() {
@@ -25,6 +27,10 @@ export default function RacasPage() {
           </ul>
         </section>
       ))}
+      <nav aria-label="Mais do PETMOL" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-bold text-blue-700">
+        <Link href="/guias" className="underline">Guias para tutores</Link>
+        <Link href="/nomes-para-cachorro" className="underline">Nomes para cachorro</Link>
+      </nav>
     </main>
   );
 }
